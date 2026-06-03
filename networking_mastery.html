@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Networking Mastery Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#07070f;--bg2:#0c0c1a;--panel:#10101e;--border:#1a1a30;
+    --accent:#00ff9d;--accent2:#1e90ff;--accent3:#ffa502;--accent4:#ff4757;
+    --text:#e8eaf6;--muted:#5a5a7a;
+    --ph1:#00ff9d;--ph2:#1e90ff;--ph3:#ffa502;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,157,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.022) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .app-shell{max-width:1520px;margin:0 auto;padding:0 20px 64px;position:relative;z-index:1}
+  .header{text-align:center;padding:52px 0 56px}
+  .header-badge{display:inline-block;background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.3);color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:4px;padding:6px 16px;margin-bottom:20px;text-transform:uppercase}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(64px,9vw,120px);line-height:.9;letter-spacing:2px;background:linear-gradient(130deg,#fff 0%,var(--accent) 55%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+  .subtitle{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:3px;margin-bottom:36px}
+  .stats-row{display:flex;justify-content:center;gap:32px;flex-wrap:wrap}
+  .stat{text-align:center}
+  .stat-num{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--accent);line-height:1}
+  .stat-label{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .global-prog{background:var(--panel);border:1px solid var(--border);padding:20px 28px;margin-bottom:28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .gp-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;white-space:nowrap}
+  .gp-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;min-width:160px}
+  .gp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+  .gp-chips{display:flex;flex-wrap:wrap;gap:16px}
+  .chip{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+  .chip strong{color:var(--accent)}
+  .legend{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;padding:28px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:40px 0 28px}
+  .legend-item{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .legend-dot{width:10px;height:10px;border-radius:50%}
+  .workspace{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:0;align-items:start;border:1px solid var(--border);background:var(--panel);overflow:hidden}
+  @media(max-width:900px){.workspace{grid-template-columns:1fr}.rail{position:relative!important;max-height:none!important;border-right:none!important;border-bottom:1px solid var(--border)}}
+  .rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:11px}
+  .rail-head{padding:20px 16px;border-bottom:1px solid var(--border);color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .rail-phase{padding:10px 16px 6px;color:var(--ph2);font-size:10px;letter-spacing:3px;text-transform:uppercase}
+  .rail-phase.ph1{color:var(--ph1)}
+  .rail-phase.ph3{color:var(--ph3)}
+  .rail a.nav-mod{display:flex;align-items:center;gap:10px;padding:10px 16px;color:var(--text);text-decoration:none;border-left:3px solid transparent;transition:background .15s,border-color .15s}
+  .rail a.nav-mod:hover{background:rgba(0,255,157,.06)}
+  .rail a.nav-mod.active{background:rgba(0,255,157,.1);border-left-color:var(--accent);color:#fff}
+  .rail a.nav-mod .mi{opacity:.45;width:22px;text-align:center}
+  .rail a.nav-mod .mt{flex:1;line-height:1.35}
+  .stage{padding:28px 32px 40px;min-height:70vh;background:var(--bg)}
+  .module-view{display:none;animation:fade .2s ease}
+  .module-view.active{display:block}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .detail-panel{border:1px solid var(--border);overflow:hidden}
+  .detail-panel.ph1{box-shadow:inset 3px 0 0 var(--ph1)}
+  .detail-panel.ph2{box-shadow:inset 3px 0 0 var(--ph2)}
+  .detail-panel.ph3{box-shadow:inset 3px 0 0 var(--ph3)}
+  .detail-top{padding:24px 28px;border-bottom:1px solid var(--border);background:var(--panel);position:relative}
+  .detail-top .big-idx{position:absolute;top:16px;right:20px;font-family:'Bebas Neue',sans-serif;font-size:56px;color:rgba(255,255,255,.04);line-height:1}
+  .detail-top .ico{font-size:28px;display:block;margin-bottom:10px}
+  .detail-top h2{font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:#fff;margin-bottom:10px;letter-spacing:.5px}
+  .detail-top .detail-desc{font-size:12px;color:var(--muted);line-height:1.75;max-width:900px}
+  .question-sheet{padding:20px 24px 28px}
+  .prog-inline{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .prog-inline .bar{flex:1;min-width:120px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+  .prog-inline .fill{height:100%;background:var(--accent);width:0%;transition:width .3s}
+  .module-status{font-size:10px;color:var(--muted)}
+  .status-notstarted{color:var(--muted)!important}
+  .status-inprogress{color:var(--accent3)!important}
+  .status-done{color:var(--accent)!important}
+  .q-table{width:100%;border-collapse:collapse;font-size:12px}
+  .q-table th{text-align:left;font-size:10px;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:1px}
+  .q-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+  .q-num{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap}
+  .q-text{color:var(--text);line-height:1.55}
+  .q-check{width:18px;height:18px;border:1px solid var(--border);border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+  .q-check:hover{border-color:var(--accent)}
+  .q-check.checked{background:var(--accent);border-color:var(--accent)}
+  .q-check.checked::after{content:'✓';font-size:11px;color:#000;font-weight:800}
+  .q-row.checked .q-text{text-decoration:line-through;color:var(--muted);opacity:.7}
+  .q-type{font-size:10px;padding:2px 8px;border-radius:2px;text-transform:lowercase;white-space:nowrap}
+  .type-theory{color:var(--accent);border:1px solid rgba(0,255,157,.25)}
+  .type-code{color:#6ab0ff;border:1px solid rgba(30,144,255,.3)}
+  .q-issue-cell{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:90px}
+  .q-issue-input{font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:4px 7px;width:80px;outline:none;transition:border-color .15s;border-radius:2px}
+  .q-issue-input:focus{border-color:var(--accent)}
+  .q-issue-input::placeholder{color:var(--muted);opacity:.6}
+  .q-issue-btn{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;background:transparent;border:1px solid var(--border);color:var(--muted);padding:3px 7px;cursor:pointer;transition:all .15s;white-space:nowrap;border-radius:2px}
+  .q-issue-btn:hover{color:var(--accent);border-color:var(--accent);background:rgba(0,255,157,.08)}
+  .q-issue-btn.has-issue{color:var(--accent);border-color:rgba(0,255,157,.4)}
+  .footer{text-align:center;padding:36px 0 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;border-top:1px solid var(--border);margin-top:48px}
+  .footer span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<div class="header">
+  <div class="header-badge">// mastery series · srivathsan98</div>
+  <h1>NETWORKING</h1>
+  <div class="subtitle">FUNDAMENTALS · PROTOCOLS · SECURITY · PERFORMANCE · ARCHITECTURE</div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">24</div><div class="stat-label">Modules</div></div>
+    <div class="stat"><div class="stat-num">720</div><div class="stat-label">Questions</div></div>
+    <div class="stat"><div class="stat-num">3</div><div class="stat-label">Phases</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Depth</div></div>
+  </div>
+</div>
+<div class="global-prog">
+  <span class="gp-label">OVERALL PROGRESS</span>
+  <div class="gp-track"><div class="gp-fill" id="gp-fill" style="width:0%"></div></div>
+  <div class="gp-chips">
+    <span class="chip"><strong id="gp-done">0</strong> / 720 done</span>
+    <span class="chip"><strong id="gp-pct">0%</strong></span>
+    <span class="chip"><strong id="gp-mods">0</strong> / 24 modules complete</span>
+  </div>
+</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph1)"></div>Phase 1 · Foundations</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph2)"></div>Phase 2 · Intermediate</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph3)"></div>Phase 3 · Advanced</div>
+  <div class="legend-item"><div style="width:32px;height:2px;background:var(--accent)"></div>Theory</div>
+  <div class="legend-item"><div style="width:32px;height:2px;background:#6ab0ff"></div>Coding</div>
+</div>
+<div class="workspace">
+  <nav class="rail" aria-label="Modules"><div class="rail-head">Modules</div>
+  <div class="rail-phase ph1">Phase 01 · Foundations</div>
+  <a href="#m01" class="nav-mod" data-mid="m01"><span class="mi">🌐</span><span class="mt">01 · Networking Fundamentals</span></a>
+  <a href="#m02" class="nav-mod" data-mid="m02"><span class="mi">🔌</span><span class="mt">02 · Ethernet & Data Link</span></a>
+  <a href="#m03" class="nav-mod" data-mid="m03"><span class="mi">📦</span><span class="mt">03 · IPv4 Addressing & Subnetting</span></a>
+  <a href="#m04" class="nav-mod" data-mid="m04"><span class="mi">🔵</span><span class="mt">04 · IPv6</span></a>
+  <a href="#m05" class="nav-mod" data-mid="m05"><span class="mi">🚦</span><span class="mt">05 · Routing & Forwarding</span></a>
+  <a href="#m06" class="nav-mod" data-mid="m06"><span class="mi">📡</span><span class="mt">06 · TCP Deep Dive</span></a>
+  <a href="#m07" class="nav-mod" data-mid="m07"><span class="mi">📬</span><span class="mt">07 · UDP & Datagram Services</span></a>
+  <a href="#m08" class="nav-mod" data-mid="m08"><span class="mi">🔔</span><span class="mt">08 · ICMP & Network Diagnostics</span></a>
+  <div class="rail-phase ph2">Phase 02 · Intermediate</div>
+  <a href="#m09" class="nav-mod" data-mid="m09"><span class="mi">🌍</span><span class="mt">09 · DNS</span></a>
+  <a href="#m10" class="nav-mod" data-mid="m10"><span class="mi">🔐</span><span class="mt">10 · TLS & PKI</span></a>
+  <a href="#m11" class="nav-mod" data-mid="m11"><span class="mi">🌐</span><span class="mt">11 · HTTP & Web Protocols</span></a>
+  <a href="#m12" class="nav-mod" data-mid="m12"><span class="mi">🏠</span><span class="mt">12 · Network Services</span></a>
+  <a href="#m13" class="nav-mod" data-mid="m13"><span class="mi">📶</span><span class="mt">13 · Wireless & WiFi</span></a>
+  <a href="#m14" class="nav-mod" data-mid="m14"><span class="mi">🛡️</span><span class="mt">14 · Firewalls & Network Security</span></a>
+  <a href="#m15" class="nav-mod" data-mid="m15"><span class="mi">🔗</span><span class="mt">15 · VPN & Tunneling</span></a>
+  <a href="#m16" class="nav-mod" data-mid="m16"><span class="mi">📊</span><span class="mt">16 · Network Monitoring & Observability</span></a>
+  <div class="rail-phase ph3">Phase 03 · Advanced</div>
+  <a href="#m17" class="nav-mod" data-mid="m17"><span class="mi">☁️</span><span class="mt">17 · SDN & Cloud Networking</span></a>
+  <a href="#m18" class="nav-mod" data-mid="m18"><span class="mi">⚡</span><span class="mt">18 · High-Performance Networking</span></a>
+  <a href="#m19" class="nav-mod" data-mid="m19"><span class="mi">🔑</span><span class="mt">19 · Network Security Advanced</span></a>
+  <a href="#m20" class="nav-mod" data-mid="m20"><span class="mi">🏗️</span><span class="mt">20 · Network Architecture & Design</span></a>
+  <a href="#m21" class="nav-mod" data-mid="m21"><span class="mi">🐧</span><span class="mt">21 · Linux Networking Internals</span></a>
+  <a href="#m22" class="nav-mod" data-mid="m22"><span class="mi">🤖</span><span class="mt">22 · Network Automation & Programmability</span></a>
+  <a href="#m23" class="nav-mod" data-mid="m23"><span class="mi">📡</span><span class="mt">23 · IoT & Embedded Networking</span></a>
+  <a href="#m24" class="nav-mod" data-mid="m24"><span class="mi">📐</span><span class="mt">24 · Protocol Design & Custom Protocols</span></a>
+  </nav>
+  <main class="stage" id="main-stage">
+
+<section class="module-view" id="view-m01" data-mid="m01">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">01</span>
+      <span class="ico">🌐</span>
+      <h2>Networking Fundamentals</h2>
+      <p class="detail-desc">OSI, TCP/IP stack, PDUs, encapsulation, topologies, latency, bandwidth</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m01-prog" class="chip">0/30</span>
+        <span id="m01-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m01-bar"></div></div>
+        <span id="m01-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m01-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m02" data-mid="m02">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">02</span>
+      <span class="ico">🔌</span>
+      <h2>Ethernet & Data Link</h2>
+      <p class="detail-desc">Ethernet frames, MAC, switches, VLANs, STP, ARP, 802.1Q</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m02-prog" class="chip">0/30</span>
+        <span id="m02-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m02-bar"></div></div>
+        <span id="m02-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m02-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m03" data-mid="m03">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">03</span>
+      <span class="ico">📦</span>
+      <h2>IPv4 Addressing & Subnetting</h2>
+      <p class="detail-desc">IPv4 header, CIDR, VLSM, subnetting, NAT, DHCP, fragmentation</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m03-prog" class="chip">0/30</span>
+        <span id="m03-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m03-bar"></div></div>
+        <span id="m03-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m03-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m04" data-mid="m04">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">04</span>
+      <span class="ico">🔵</span>
+      <h2>IPv6</h2>
+      <p class="detail-desc">IPv6 header, address types, NDP, SLAAC, dual-stack, migration</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m04-prog" class="chip">0/30</span>
+        <span id="m04-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m04-bar"></div></div>
+        <span id="m04-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m04-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m05" data-mid="m05">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">05</span>
+      <span class="ico">🚦</span>
+      <h2>Routing & Forwarding</h2>
+      <p class="detail-desc">Static routing, RIP, OSPF, BGP, ECMP, FIB, longest prefix match</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m05-prog" class="chip">0/30</span>
+        <span id="m05-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m05-bar"></div></div>
+        <span id="m05-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m05-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m06" data-mid="m06">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">06</span>
+      <span class="ico">📡</span>
+      <h2>TCP Deep Dive</h2>
+      <p class="detail-desc">State machine, flow/congestion control, SACK, BBR, CUBIC, options</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m06-prog" class="chip">0/30</span>
+        <span id="m06-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m06-bar"></div></div>
+        <span id="m06-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m06-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m07" data-mid="m07">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">07</span>
+      <span class="ico">📬</span>
+      <h2>UDP & Datagram Services</h2>
+      <p class="detail-desc">UDP header, multicast, broadcast, QUIC, DTLS, RTP/RTCP, DNS transport</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m07-prog" class="chip">0/30</span>
+        <span id="m07-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m07-bar"></div></div>
+        <span id="m07-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m07-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m08" data-mid="m08">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">08</span>
+      <span class="ico">🔔</span>
+      <h2>ICMP & Network Diagnostics</h2>
+      <p class="detail-desc">ICMP types/codes, ICMPv6, ping, traceroute, path MTU discovery</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m08-prog" class="chip">0/30</span>
+        <span id="m08-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m08-bar"></div></div>
+        <span id="m08-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m08-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m09" data-mid="m09">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">09</span>
+      <span class="ico">🌍</span>
+      <h2>DNS</h2>
+      <p class="detail-desc">Resolution, record types, DNSSEC, DoH/DoT, split-horizon, anycast DNS</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m09-prog" class="chip">0/30</span>
+        <span id="m09-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m09-bar"></div></div>
+        <span id="m09-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m09-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m10" data-mid="m10">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">10</span>
+      <span class="ico">🔐</span>
+      <h2>TLS & PKI</h2>
+      <p class="detail-desc">X.509, CA hierarchy, TLS 1.3, cipher suites, mTLS, OCSP, CT</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m10-prog" class="chip">0/30</span>
+        <span id="m10-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m10-bar"></div></div>
+        <span id="m10-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m10-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m11" data-mid="m11">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">11</span>
+      <span class="ico">🌐</span>
+      <h2>HTTP & Web Protocols</h2>
+      <p class="detail-desc">HTTP/1.1, HTTP/2, HTTP/3, WebSocket, REST, gRPC, GraphQL</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m11-prog" class="chip">0/30</span>
+        <span id="m11-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m11-bar"></div></div>
+        <span id="m11-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m11-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m12" data-mid="m12">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">12</span>
+      <span class="ico">🏠</span>
+      <h2>Network Services</h2>
+      <p class="detail-desc">DHCP, NTP, SNMP, syslog, LDAP, SSH, RADIUS, TACACS+</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m12-prog" class="chip">0/30</span>
+        <span id="m12-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m12-bar"></div></div>
+        <span id="m12-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m12-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m13" data-mid="m13">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">13</span>
+      <span class="ico">📶</span>
+      <h2>Wireless & WiFi</h2>
+      <p class="detail-desc">802.11 standards, WPA2/3, OFDM/OFDMA, 802.1X, roaming, Wi-Fi 6/6E/7</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m13-prog" class="chip">0/30</span>
+        <span id="m13-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m13-bar"></div></div>
+        <span id="m13-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m13-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m14" data-mid="m14">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">14</span>
+      <span class="ico">🛡️</span>
+      <h2>Firewalls & Network Security</h2>
+      <p class="detail-desc">Packet filters, stateful inspection, iptables, nftables, IDS/IPS, WAF</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m14-prog" class="chip">0/30</span>
+        <span id="m14-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m14-bar"></div></div>
+        <span id="m14-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m14-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m15" data-mid="m15">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">15</span>
+      <span class="ico">🔗</span>
+      <h2>VPN & Tunneling</h2>
+      <p class="detail-desc">IPsec, WireGuard, OpenVPN, GRE, VXLAN, SSH tunnels, SD-WAN</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m15-prog" class="chip">0/30</span>
+        <span id="m15-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m15-bar"></div></div>
+        <span id="m15-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m15-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m16" data-mid="m16">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">16</span>
+      <span class="ico">📊</span>
+      <h2>Network Monitoring & Observability</h2>
+      <p class="detail-desc">Wireshark, tcpdump, NetFlow, sFlow, SNMP, eBPF, distributed tracing</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m16-prog" class="chip">0/30</span>
+        <span id="m16-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m16-bar"></div></div>
+        <span id="m16-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m16-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m17" data-mid="m17">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">17</span>
+      <span class="ico">☁️</span>
+      <h2>SDN & Cloud Networking</h2>
+      <p class="detail-desc">OpenFlow, ONOS, AWS VPC, Kubernetes CNI, Cilium, eBPF</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m17-prog" class="chip">0/30</span>
+        <span id="m17-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m17-bar"></div></div>
+        <span id="m17-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m17-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m18" data-mid="m18">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">18</span>
+      <span class="ico">⚡</span>
+      <h2>High-Performance Networking</h2>
+      <p class="detail-desc">DPDK, RDMA, XDP, AF_XDP, io_uring, zero-copy, kernel bypass</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m18-prog" class="chip">0/30</span>
+        <span id="m18-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m18-bar"></div></div>
+        <span id="m18-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m18-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m19" data-mid="m19">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">19</span>
+      <span class="ico">🔑</span>
+      <h2>Network Security Advanced</h2>
+      <p class="detail-desc">Attack vectors, BGP hijacking, RPKI, DDoS, zero trust, microsegmentation</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m19-prog" class="chip">0/30</span>
+        <span id="m19-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m19-bar"></div></div>
+        <span id="m19-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m19-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m20" data-mid="m20">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">20</span>
+      <span class="ico">🏗️</span>
+      <h2>Network Architecture & Design</h2>
+      <p class="detail-desc">Spine-leaf, HA, VRRP, anycast, ISP design, peering, capacity planning</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m20-prog" class="chip">0/30</span>
+        <span id="m20-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m20-bar"></div></div>
+        <span id="m20-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m20-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m21" data-mid="m21">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">21</span>
+      <span class="ico">🐧</span>
+      <h2>Linux Networking Internals</h2>
+      <p class="detail-desc">Socket API, sk_buff, netfilter, tc/qdisc, veth, namespaces, eBPF</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m21-prog" class="chip">0/30</span>
+        <span id="m21-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m21-bar"></div></div>
+        <span id="m21-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m21-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m22" data-mid="m22">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">22</span>
+      <span class="ico">🤖</span>
+      <h2>Network Automation & Programmability</h2>
+      <p class="detail-desc">NETCONF, YANG, gNMI, Ansible, Nornir, Terraform, CI/CD for network</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m22-prog" class="chip">0/30</span>
+        <span id="m22-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m22-bar"></div></div>
+        <span id="m22-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m22-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m23" data-mid="m23">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">23</span>
+      <span class="ico">📡</span>
+      <h2>IoT & Embedded Networking</h2>
+      <p class="detail-desc">MQTT, CoAP, Zigbee, Z-Wave, LoRaWAN, Thread, Matter, TSN</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m23-prog" class="chip">0/30</span>
+        <span id="m23-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m23-bar"></div></div>
+        <span id="m23-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m23-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m24" data-mid="m24">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">24</span>
+      <span class="ico">📐</span>
+      <h2>Protocol Design & Custom Protocols</h2>
+      <p class="detail-desc">Framing, state machines, Protobuf, versioning, QUIC internals, SCTP</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m24-prog" class="chip">0/30</span>
+        <span id="m24-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m24-bar"></div></div>
+        <span id="m24-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m24-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+  </main>
+</div>
+
+<div class="footer">Built with ⚡ · <span>Networking</span> Mastery Tracker · 24 Modules · 720 Questions</div>
+</div>
+
+<script>
+const SKEY="networking_mastery_v1";
+const GH_REPO="Srivathsan98/Networking-Mastery";
+const MODULES_DATA={
+  "m01": [{"t": "Name all 7 OSI layers, their responsibilities, and one protocol at each layer.", "k": "theory"}, {"t": "Compare OSI and TCP/IP models. How do the layers map?", "k": "theory"}, {"t": "What is encapsulation? Walk data from application to physical layer step by step.", "k": "theory"}, {"t": "What is a PDU? What is the PDU name at each OSI layer?", "k": "theory"}, {"t": "Explain packet switching vs circuit switching: tradeoffs, examples of each.", "k": "theory"}, {"t": "What is bandwidth vs throughput? Why is measured throughput always less than link bandwidth?", "k": "theory"}, {"t": "What are the 5 sources of network latency? Define propagation, transmission, queuing, processing, and serialization delay.", "k": "theory"}, {"t": "What is jitter? Why does it matter for VoIP and video streaming?", "k": "theory"}, {"t": "What is a broadcast domain vs a collision domain?", "k": "theory"}, {"t": "What is the difference between half-duplex and full-duplex communication?", "k": "theory"}, {"t": "What is network multiplexing? Compare TDM, FDM, and statistical multiplexing.", "k": "theory"}, {"t": "What is a port number? What is a socket? How is a TCP connection identified by a 5-tuple?", "k": "theory"}, {"t": "What is Quality of Service (QoS)? Explain DiffServ DSCP marking and per-hop behaviors.", "k": "theory"}, {"t": "Explain the client-server model vs peer-to-peer. What are their scaling characteristics?", "k": "theory"}, {"t": "What is connection-oriented vs connectionless communication? Give a protocol example of each.", "k": "theory"}, {"t": "Write a Python program that sends a UDP datagram and receives the echo back.", "k": "code"}, {"t": "Write a TCP echo server and client pair in Python.", "k": "code"}, {"t": "Write a program that measures RTT to a host using raw ICMP (ping) in Python.", "k": "code"}, {"t": "Write a script using scapy to sniff packets and print src IP, dst IP, and protocol for each.", "k": "code"}, {"t": "Implement a simple framing protocol: 4-byte length prefix + payload; server reads and prints.", "k": "code"}, {"t": "Write a script that lists all network interfaces and their IP/MAC addresses on Linux.", "k": "code"}, {"t": "Write a throughput benchmark between two sockets transferring 1 GB and report MB/s.", "k": "code"}, {"t": "Write a program that captures raw Ethernet frames using AF_PACKET in C.", "k": "code"}, {"t": "Write a non-blocking connect with timeout using select() in Python.", "k": "code"}, {"t": "Write a Wireshark-like hex dump of the first 64 bytes of each captured packet using scapy.", "k": "code"}, {"t": "What is a network datagram? How does it differ from a frame and a segment?", "k": "theory"}, {"t": "What is packet loss? How does it affect TCP vs UDP differently?", "k": "theory"}, {"t": "What is a network protocol stack? Why is layering useful?", "k": "theory"}, {"t": "What is a network topology? Compare bus, ring, star, mesh, and hybrid.", "k": "theory"}, {"t": "What is the Internet? Briefly explain the role of ISPs, IXPs, and autonomous systems.", "k": "theory"}],
+  "m02": [{"t": "Explain the Ethernet frame: preamble, SFD, dst MAC, src MAC, EtherType, payload, FCS.", "k": "theory"}, {"t": "What is a MAC address? Describe its OUI+NIC structure. Is it truly globally unique?", "k": "theory"}, {"t": "How does a Layer 2 switch learn MAC addresses and build its CAM table?", "k": "theory"}, {"t": "What is a VLAN? How does 802.1Q tagging work and what does the 4-byte tag contain?", "k": "theory"}, {"t": "Explain ARP: how does a host resolve an IP address to a MAC, step by step?", "k": "theory"}, {"t": "What is a gratuitous ARP and when is it sent?", "k": "theory"}, {"t": "What is ARP poisoning? How is it used in a MITM attack?", "k": "theory"}, {"t": "Explain STP (Spanning Tree Protocol): what problem it solves, BPDUs, root bridge election, port states.", "k": "theory"}, {"t": "What are STP port states: blocking, listening, learning, forwarding, disabled?", "k": "theory"}, {"t": "What is RSTP (802.1w)? How does it improve convergence time over classic STP?", "k": "theory"}, {"t": "What is MSTP (802.1s)? How does it map VLANs to spanning tree instances?", "k": "theory"}, {"t": "Explain CSMA/CD: how does collision detection work on half-duplex Ethernet?", "k": "theory"}, {"t": "What is an 802.1Q trunk port vs an access port?", "k": "theory"}, {"t": "What is EtherChannel / LACP (Link Aggregation / 802.3ad)? How does it bond links?", "k": "theory"}, {"t": "What is a jumbo frame? What is the standard MTU and what happens if it's exceeded?", "k": "theory"}, {"t": "Implement ARP request/reply manually using raw sockets in C (fill Ethernet + ARP headers).", "k": "code"}, {"t": "Write a Python/scapy script to send a gratuitous ARP and observe responses.", "k": "code"}, {"t": "Write a C program that opens AF_PACKET SOCK_RAW and captures all Ethernet frames.", "k": "code"}, {"t": "Parse an Ethernet frame from a byte buffer in C: extract dst MAC, src MAC, EtherType.", "k": "code"}, {"t": "Write a Python script that ARP-scans a /24 subnet to discover live hosts.", "k": "code"}, {"t": "Implement a MAC learning bridge simulator in Python: forward frames or flood to all ports.", "k": "code"}, {"t": "Write a script that detects ARP spoofing by watching for two different MACs claiming the same IP.", "k": "code"}, {"t": "Implement 802.1Q VLAN tagging in Python using scapy: add/remove the 4-byte tag.", "k": "code"}, {"t": "Write a promiscuous mode sniffer in C that prints all unique seen MAC addresses.", "k": "code"}, {"t": "Parse a pcap and compute per-MAC total bytes sent.", "k": "code"}, {"t": "What is Ethernet autonegotiation? What are the consequences of a duplex mismatch?", "k": "theory"}, {"t": "What is LLDP (Link Layer Discovery Protocol)? What information does it advertise?", "k": "theory"}, {"t": "What is a native VLAN and what security risk does misconfiguration create?", "k": "theory"}, {"t": "What is PoE (Power over Ethernet 802.3af/at/bt)? How does a PSE negotiate with a PD?", "k": "theory"}, {"t": "What is FCoE (Fibre Channel over Ethernet)? How does it converge SAN and LAN traffic?", "k": "theory"}],
+  "m03": [{"t": "Explain all IPv4 header fields: version, IHL, DSCP, ECN, total length, ID, flags, offset, TTL, protocol, checksum, src, dst.", "k": "theory"}, {"t": "What is CIDR notation? Given an IP/prefix, compute network address, broadcast, host range, and count.", "k": "theory"}, {"t": "Subnet 10.0.0.0/16 into 30 subnets of at least 500 hosts each. List the first 5 subnets.", "k": "theory"}, {"t": "What is VLSM? Why does it reduce IP address waste vs classful subnetting?", "k": "theory"}, {"t": "Explain the three RFC 1918 private address ranges and why they can't be Internet-routed.", "k": "theory"}, {"t": "What is NAT? Explain static NAT, dynamic NAT, and PAT/NAPT with examples.", "k": "theory"}, {"t": "Explain DHCP DORA: Discover, Offer, Request, Acknowledge in detail.", "k": "theory"}, {"t": "What is IP fragmentation? Which header fields control it? What is the DF bit?", "k": "theory"}, {"t": "What is a loopback address (127.0.0.0/8)? What is its purpose?", "k": "theory"}, {"t": "What is a link-local address (169.254.0.0/16 / APIPA)? When does a host use it?", "k": "theory"}, {"t": "What are class A/B/C/D/E ranges historically? Why did classless (CIDR) replace classful?", "k": "theory"}, {"t": "What is a martian packet? Give 5 examples of source addresses a router should drop.", "k": "theory"}, {"t": "What is IP-in-IP tunneling (protocol 4)? How does it encapsulate a packet?", "k": "theory"}, {"t": "What is a /31 subnet? When and why would you use it (RFC 3021)?", "k": "theory"}, {"t": "What is DHCP option 82 (relay agent information)? How is it used in enterprise networks?", "k": "theory"}, {"t": "Write a C function that converts a dotted-decimal IPv4 string to uint32_t and back.", "k": "code"}, {"t": "Write a subnet calculator in Python: given IP/prefix, output network, broadcast, host range, count.", "k": "code"}, {"t": "Write a DHCP Discover packet from scratch using scapy and capture the Offer.", "k": "code"}, {"t": "Implement a simple DHCP server in Python that hands out addresses from a pool and tracks leases.", "k": "code"}, {"t": "Write a NAT table simulator: map (src_ip, src_port) \u2192 (translated_ip, translated_port) bidirectionally.", "k": "code"}, {"t": "Write an IPv4 header checksum calculator in C and verify it against a known packet.", "k": "code"}, {"t": "Implement IPv4 fragmentation in Python: split a large payload into fragments given an MTU.", "k": "code"}, {"t": "Write a DHCP client that sends Discover and parses the Offer to extract the offered IP.", "k": "code"}, {"t": "Write a script that detects duplicate IP addresses on a subnet by monitoring ARP traffic.", "k": "code"}, {"t": "Implement a classless IP lookup that returns whether an IP is in any of 100 given prefixes.", "k": "code"}, {"t": "What is RFC 3927 (dynamic APIPA)? How does a host choose and defend a 169.254.x.x address?", "k": "theory"}, {"t": "What is DHCP lease renewal? When does a client try T1 renewal vs T2 rebinding?", "k": "theory"}, {"t": "What is IP header options field? Name three options and their use.", "k": "theory"}, {"t": "What is proxy ARP? When does a router respond to ARP on behalf of another host?", "k": "theory"}, {"t": "What is the IPv4 address exhaustion problem? What temporary solutions (NAT, CIDR) slowed depletion?", "k": "theory"}],
+  "m04": [{"t": "Explain the IPv6 header: version, traffic class, flow label, payload length, next header, hop limit, src, dst.", "k": "theory"}, {"t": "How large is an IPv6 address in bits? Write the full expanded and compressed forms of 2001:db8::1.", "k": "theory"}, {"t": "What are IPv6 address types: global unicast, link-local, unique local, loopback, multicast, anycast?", "k": "theory"}, {"t": "What is NDP (Neighbor Discovery Protocol)? What ICMPv6 message types does it use?", "k": "theory"}, {"t": "What is SLAAC (Stateless Address Autoconfiguration)? How does a host generate its IID using EUI-64?", "k": "theory"}, {"t": "What is the IPv6 loopback address (::1)? What is the unspecified address (::)?", "k": "theory"}, {"t": "What is a link-local address (fe80::/10)? When must you specify the interface (e.g., ping fe80::1%eth0)?", "k": "theory"}, {"t": "What is a multicast address (ff00::/8)? What are ff02::1, ff02::2, and ff02::1:ff00:0/104?", "k": "theory"}, {"t": "What is DHCPv6 stateful vs stateless? How does it differ from SLAAC?", "k": "theory"}, {"t": "What is Privacy Extensions (RFC 4941)? How does it generate temporary IIDs?", "k": "theory"}, {"t": "What is IPv6 dual-stack? What is 6to4, Teredo, and 464XLAT? How do they coexist with IPv4?", "k": "theory"}, {"t": "What is NAT64/DNS64? How does an IPv6-only host reach an IPv4 server?", "k": "theory"}, {"t": "What is IPv6 routing header? What security issues led to deprecating Type 0?", "k": "theory"}, {"t": "What are Prefix Delegation (PD) and IA_PD in DHCPv6?", "k": "theory"}, {"t": "What is RDNSS (RFC 8106)? How does a host learn DNS server via RA?", "k": "theory"}, {"t": "Write a Python function that parses an IPv6 address string and expands it to full 128-bit notation.", "k": "code"}, {"t": "Write a script that resolves a hostname to both IPv4 and IPv6 addresses and compares RTT.", "k": "code"}, {"t": "Write a Python/scapy program that sends an ICMPv6 echo request to a link-local address.", "k": "code"}, {"t": "Implement EUI-64 IID generation from a 48-bit MAC address in Python.", "k": "code"}, {"t": "Write an NDP neighbor solicitation sender using scapy and parse the advertisement response.", "k": "code"}, {"t": "Write a script that monitors a network interface and prints all IPv6 Router Advertisements received.", "k": "code"}, {"t": "Implement a Python script that generates a SLAAC address from a given prefix and MAC.", "k": "code"}, {"t": "Write a dual-stack TCP server that accepts both IPv4 and IPv6 connections on the same socket.", "k": "code"}, {"t": "Write a script that detects rogue IPv6 Router Advertisements on a subnet.", "k": "code"}, {"t": "Implement an IPv6 address range scanner: ping all addresses in a /112 prefix.", "k": "code"}, {"t": "What is the difference between a /48, /56, /64, and /128 in IPv6 allocation?", "k": "theory"}, {"t": "What is Happy Eyeballs (RFC 8305)? How does it choose between IPv4 and IPv6?", "k": "theory"}, {"t": "What is IPv6 flow label? How can it be used for ECMP without parsing inner headers?", "k": "theory"}, {"t": "What is SEND (Secure Neighbor Discovery)? How does it authenticate NDP messages?", "k": "theory"}, {"t": "What is MAP-T and MAP-E? How do they do stateless IPv4-IPv6 translation?", "k": "theory"}],
+  "m05": [{"t": "How does a router make a forwarding decision? Explain longest prefix match.", "k": "theory"}, {"t": "What is a routing table vs a forwarding table (FIB)? How does the control plane populate the FIB?", "k": "theory"}, {"t": "Explain distance-vector routing. How does RIP work (Bellman-Ford, hop count metric, max 15)?", "k": "theory"}, {"t": "What is the count-to-infinity problem? How do split horizon and poison reverse address it?", "k": "theory"}, {"t": "Explain link-state routing: how does OSPF build the LSDB and run Dijkstra?", "k": "theory"}, {"t": "What are OSPF areas? What is the backbone area (Area 0) requirement?", "k": "theory"}, {"t": "What are OSPF LSA types 1\u20137? What does each type describe?", "k": "theory"}, {"t": "What is the OSPF DR/BDR election? Why is it needed on a broadcast network?", "k": "theory"}, {"t": "Explain BGP: eBGP vs iBGP, AS-PATH attribute, and loop prevention.", "k": "theory"}, {"t": "What are BGP path selection criteria in order? Explain LOCAL_PREF, AS-PATH, MED.", "k": "theory"}, {"t": "What is ECMP (Equal-Cost Multi-Path)? How does a router hash flows across equal paths?", "k": "theory"}, {"t": "What is a floating static route? What administrative distance makes it a backup?", "k": "theory"}, {"t": "What is policy-based routing (PBR)? How does it differ from destination routing?", "k": "theory"}, {"t": "What is route redistribution? What routing loop risks does it introduce?", "k": "theory"}, {"t": "What is a BGP route reflector? Why is it needed in large iBGP deployments?", "k": "theory"}, {"t": "Implement Dijkstra's algorithm in Python on a weighted adjacency list.", "k": "code"}, {"t": "Implement a simple distance-vector routing simulation: 3 nodes exchange tables iteratively.", "k": "code"}, {"t": "Implement longest-prefix match using a trie in Python.", "k": "code"}, {"t": "Write a traceroute in Python using UDP probes with incrementing TTL and ICMP time-exceeded parsing.", "k": "code"}, {"t": "Write a script that reads /proc/net/route and prints the Linux routing table in human-readable form.", "k": "code"}, {"t": "Implement a simple link-state protocol: flood LSAs, build LSDB, run Dijkstra, print shortest paths.", "k": "code"}, {"t": "Write a Bellman-Ford implementation in Python and detect negative weight cycles.", "k": "code"}, {"t": "Write a script using Netmiko to SSH into a router and pull its routing table.", "k": "code"}, {"t": "Implement a route filtering simulation: apply prefix-list and route-map to BGP updates.", "k": "code"}, {"t": "Write a script that adds, verifies, and removes a static route on Linux via subprocess.", "k": "code"}, {"t": "What is IS-IS? How does it differ from OSPF architecturally?", "k": "theory"}, {"t": "What is MPLS? How does label switching differ from IP forwarding?", "k": "theory"}, {"t": "What is a BGP community? How is it used for traffic engineering?", "k": "theory"}, {"t": "What is a BGP route leak? Give a famous real-world example.", "k": "theory"}, {"t": "What is a black hole route? How is it used for DDoS mitigation with RTBH?", "k": "theory"}],
+  "m06": [{"t": "Explain the TCP 3-way handshake: SYN \u2192 SYN-ACK \u2192 ACK. What sequence numbers are exchanged?", "k": "theory"}, {"t": "Draw/describe the full TCP state machine with all states and transitions.", "k": "theory"}, {"t": "Explain the TCP 4-way teardown: FIN-ACK exchange. What is TIME_WAIT and why does it exist?", "k": "theory"}, {"t": "Explain TCP flow control: the receive window (rwnd) and how the sender throttles send rate.", "k": "theory"}, {"t": "Explain TCP congestion control phases: slow start, congestion avoidance, fast retransmit, fast recovery.", "k": "theory"}, {"t": "What is TCP CUBIC? How does its window growth differ from TCP Reno/NewReno?", "k": "theory"}, {"t": "What is BBR (Bottleneck Bandwidth and RTT)? How does it model network state differently from loss-based CC?", "k": "theory"}, {"t": "What is TCP selective acknowledgment (SACK)? How does it improve loss recovery over cumulative ACK?", "k": "theory"}, {"t": "What is TCP window scaling (RFC 7323)? Why is it required for high-BDP paths?", "k": "theory"}, {"t": "What is the Nagle algorithm? When should you disable it (TCP_NODELAY) and why?", "k": "theory"}, {"t": "What is delayed ACK? How does its interaction with Nagle cause a 40ms latency problem?", "k": "theory"}, {"t": "What is TCP ECN (Explicit Congestion Notification)? How do routers and endpoints use CE and ECE bits?", "k": "theory"}, {"t": "What is a TCP zero window? What happens when the receiver advertises rwnd=0?", "k": "theory"}, {"t": "What is TCP RST vs FIN? When is each sent?", "k": "theory"}, {"t": "What is Head-of-Line (HoL) blocking in TCP? How does it manifest in HTTP/1.1?", "k": "theory"}, {"t": "Implement a reliable data transfer protocol over UDP: sequence numbers, ACKs, retransmission.", "k": "code"}, {"t": "Write a TCP server in C using epoll to handle 10,000 concurrent connections.", "k": "code"}, {"t": "Write a sliding window simulator in Python: implement AIMD, plot cwnd over a simulated loss event.", "k": "code"}, {"t": "Write a program that reads /proc/net/tcp and displays active connections with state names.", "k": "code"}, {"t": "Implement TCP keepalive using SO_KEEPALIVE + TCP_KEEPIDLE/INTVL/CNT socket options in C.", "k": "code"}, {"t": "Write a TCP connection tracker that parses a pcap and reconstructs byte streams per 5-tuple.", "k": "code"}, {"t": "Write a script that measures TCP handshake time (SYN to ACK) from a pcap.", "k": "code"}, {"t": "Implement a TCP BBR-inspired cwnd simulator: track BtlBW and RTprop, update pacing rate.", "k": "code"}, {"t": "Write a script that detects TCP retransmissions in a pcap and computes per-flow loss rate.", "k": "code"}, {"t": "Implement a simple TCP state machine in Python: handle SYN/SYN-ACK/ACK/FIN events.", "k": "code"}, {"t": "What is TCP timestamp option (RFC 7323)? How is it used for RTT measurement and PAWS?", "k": "theory"}, {"t": "What is MPTCP (Multipath TCP)? How does it aggregate bandwidth across multiple paths?", "k": "theory"}, {"t": "What is TCP pacing? How does it reduce burstiness and improve performance?", "k": "theory"}, {"t": "What is TCP Fast Open (TFO)? How does it eliminate 1 RTT on repeat connections?", "k": "theory"}, {"t": "What is SO_REUSEPORT? How does it allow load balancing across multiple server processes?", "k": "theory"}],
+  "m07": [{"t": "Explain the UDP header: src port, dst port, length, checksum. What does the checksum cover?", "k": "theory"}, {"t": "When is UDP preferred over TCP? Give 5 real-world use cases.", "k": "theory"}, {"t": "What is UDP multicast? How does a host join a multicast group (IGMP/MLD)?", "k": "theory"}, {"t": "What is IGMP v1/v2/v3? How does v3 support source-specific multicast (SSM)?", "k": "theory"}, {"t": "What is broadcast vs multicast vs anycast in UDP context?", "k": "theory"}, {"t": "What is QUIC? How does it address TCP's HoL blocking by multiplexing streams over UDP?", "k": "theory"}, {"t": "What is QUIC's connection establishment? How does it achieve 0-RTT and 1-RTT handshake?", "k": "theory"}, {"t": "What is DTLS (Datagram TLS)? How does it adapt TLS record layer for unreliable transport?", "k": "theory"}, {"t": "What is RTP (Real-time Transport Protocol)? What header fields does it carry?", "k": "theory"}, {"t": "What is RTCP? How does it provide out-of-band QoS feedback for RTP streams?", "k": "theory"}, {"t": "What is SRTP (Secure RTP)? How does it encrypt and authenticate RTP packets?", "k": "theory"}, {"t": "What is UDP hole punching? How does it enable P2P through NAT?", "k": "theory"}, {"t": "What is a UDP amplification attack? Give examples (DNS, NTP, memcached) with amplification factors.", "k": "theory"}, {"t": "What is UDP checksum offload? When should you disable UDP checksum validation?", "k": "theory"}, {"t": "What is TFTP? How does it use UDP with its own stop-and-wait reliability layer?", "k": "theory"}, {"t": "Write a UDP multicast sender and receiver in Python using socket.IP_ADD_MEMBERSHIP.", "k": "code"}, {"t": "Implement a simple QUIC-like stream multiplexer over UDP: multiple logical streams share one socket.", "k": "code"}, {"t": "Write a DTLS client-server pair using OpenSSL in C.", "k": "code"}, {"t": "Write an RTP sender in Python: build the 12-byte RTP header, fill payload, send over UDP.", "k": "code"}, {"t": "Write a UDP echo server that handles 100k packets/sec using non-blocking I/O and poll().", "k": "code"}, {"t": "Implement a stop-and-wait reliable protocol over UDP with sequence numbers and timeouts.", "k": "code"}, {"t": "Write a script that detects UDP amplification reflection attacks in a pcap.", "k": "code"}, {"t": "Implement a UDP socket that joins multiple multicast groups and prints the group for each received packet.", "k": "code"}, {"t": "Write an IGMP snooping simulation: track which switch ports have requested which groups.", "k": "code"}, {"t": "Implement a UDP-based publish-subscribe system: one publisher, multiple subscriber sockets.", "k": "code"}, {"t": "What is SSDP (Simple Service Discovery Protocol)? How does it use UDP multicast for UPnP?", "k": "theory"}, {"t": "What is mDNS (Multicast DNS / 224.0.0.251)? How does it resolve .local names without a DNS server?", "k": "theory"}, {"t": "What is QUIC connection migration? How does it maintain a connection when IP/port changes?", "k": "theory"}, {"t": "What is the maximum size of a UDP payload without fragmentation on a 1500-byte MTU path?", "k": "theory"}, {"t": "What is UDP-Lite? How does it allow partially damaged payloads to be delivered?", "k": "theory"}],
+  "m08": [{"t": "List and explain ICMP types 0, 3, 4, 5, 8, 11, 12 and their key codes.", "k": "theory"}, {"t": "How does ping work? Explain the ICMP echo request/reply exchange and RTT calculation.", "k": "theory"}, {"t": "How does traceroute work? Explain TTL exhaustion and ICMP Time Exceeded (type 11, code 0).", "k": "theory"}, {"t": "What is ICMP Destination Unreachable (type 3)? List the codes and when each is generated.", "k": "theory"}, {"t": "What is ICMP Source Quench (type 4)? Why is it deprecated?", "k": "theory"}, {"t": "What is ICMP Redirect (type 5)? When does a router send it and is it safe?", "k": "theory"}, {"t": "What is Path MTU Discovery (PMTUD)? How does ICMP Fragmentation Needed (type 3 code 4) enable it?", "k": "theory"}, {"t": "What is PMTUD blackhole? How does it happen and how is it mitigated (TCP MSS clamping)?", "k": "theory"}, {"t": "What is ICMPv6? What types replace IPv4 ICMP and what new types were added?", "k": "theory"}, {"t": "What is ICMPv6 Neighbor Discovery (types 133\u2013137)? Explain RS, RA, NS, NA, Redirect.", "k": "theory"}, {"t": "What is ICMPv6 type 2 (Packet Too Big)? How does it drive IPv6 PMTUD?", "k": "theory"}, {"t": "What is ICMPv6 type 143 (Multicast Listener Discovery v2)? How does it replace IGMP?", "k": "theory"}, {"t": "What is MTR (My Traceroute)? How does it combine continuous probing with path visualization?", "k": "theory"}, {"t": "What is TCP traceroute (using SYN probes)? When is it better than UDP traceroute?", "k": "theory"}, {"t": "What is an ICMP flood (ping flood / smurf attack)? How do you filter it?", "k": "theory"}, {"t": "Implement a ping in Python using raw ICMP: construct echo request, send, receive, compute RTT.", "k": "code"}, {"t": "Implement a traceroute in Python using UDP probes with TTL 1\u219230 and parse ICMP Time Exceeded.", "k": "code"}, {"t": "Write a continuous latency logger: ping a host every second, log RTT, alert on > 100ms.", "k": "code"}, {"t": "Implement PMTUD in Python: probe with increasing payload sizes until you find the ICMP Fragmentation Needed response.", "k": "code"}, {"t": "Write a script that sends ICMPv6 echo requests to a link-local address using scapy.", "k": "code"}, {"t": "Implement a network reachability monitor: test N hosts via ICMP and report % availability.", "k": "code"}, {"t": "Write a script that parses a tcpdump -r pcap to extract all ICMP type/code pairs and count them.", "k": "code"}, {"t": "Implement a multi-path traceroute that varies UDP source ports to uncover ECMP paths.", "k": "code"}, {"t": "Write an ICMP rate limiter in iptables that limits echo replies to 10 pps per source.", "k": "code"}, {"t": "Implement an ICMP redirect detector: alert when a host receives an ICMP redirect.", "k": "code"}, {"t": "What is ICMP type 9/10 (Router Advertisement/Solicitation)? Why are they mostly replaced by OSPF/BGP?", "k": "theory"}, {"t": "What is Pathchar? How does it estimate per-link bandwidth and latency?", "k": "theory"}, {"t": "What is ICMP tunneling? How can data be exfiltrated over ICMP echo payloads?", "k": "theory"}, {"t": "What is extended ICMP (RFC 4884)? How does it add multi-part messages to error responses?", "k": "theory"}, {"t": "What is the relationship between ICMP and IP? Can you send an ICMP without an IP header?", "k": "theory"}],
+  "m09": [{"t": "Explain DNS resolution from browser to authoritative NS: recursive resolver, root, TLD, authoritative.", "k": "theory"}, {"t": "What are DNS record types: A, AAAA, CNAME, MX, NS, PTR, TXT, SRV, SOA, CAA? Purpose of each.", "k": "theory"}, {"t": "What is DNS TTL? How does it affect propagation when you change a record?", "k": "theory"}, {"t": "What is a DNS zone vs a DNS domain? What is a zone transfer (AXFR/IXFR)?", "k": "theory"}, {"t": "What is negative caching (NXDOMAIN)? What is the negative TTL?", "k": "theory"}, {"t": "What is DNSSEC? How does it use RRSIG, DNSKEY, DS, and NSEC records to authenticate responses?", "k": "theory"}, {"t": "What is DNS cache poisoning (Kaminsky attack)? How does DNSSEC prevent it?", "k": "theory"}, {"t": "What is DNS over HTTPS (DoH) and DNS over TLS (DoT)? What privacy benefits do they offer?", "k": "theory"}, {"t": "What is split-horizon DNS? How does a server return different answers for internal vs external queries?", "k": "theory"}, {"t": "What is anycast DNS? How does Cloudflare 1.1.1.1 serve from hundreds of PoPs?", "k": "theory"}, {"t": "What is mDNS (Multicast DNS)? How does it resolve .local names without a server?", "k": "theory"}, {"t": "What is DNS-SD (DNS Service Discovery)? How does it work with mDNS for zero-conf networking?", "k": "theory"}, {"t": "What is an authoritative-only DNS server vs a resolver-only server?", "k": "theory"}, {"t": "What is a DNS response policy zone (RPZ)? How is it used for DNS firewalling?", "k": "theory"}, {"t": "What is DANE (DNS-Based Authentication of Named Entities)? How does it bind certs to DNS?", "k": "theory"}, {"t": "Write a DNS client in Python using dnspython to query A, MX, AAAA, TXT, and SRV records.", "k": "code"}, {"t": "Implement a raw DNS query in Python: build a UDP DNS request packet, send, parse response.", "k": "code"}, {"t": "Write a DNS zone file parser in Python that extracts all A and CNAME records.", "k": "code"}, {"t": "Implement a simple authoritative DNS server in Python that serves a static zone from memory.", "k": "code"}, {"t": "Write a DNS cache poisoning detector: compare the answer section against a whitelist of expected IPs.", "k": "code"}, {"t": "Implement a DNS resolver with caching and TTL expiry in Python.", "k": "code"}, {"t": "Write a script that monitors DNS response times for a list of domains and alerts on > 200ms.", "k": "code"}, {"t": "Write a DNS tunneling detector: flag queries with subdomains longer than 50 chars.", "k": "code"}, {"t": "Implement a DANE TLSA record validator: fetch the record, compare against a server certificate.", "k": "code"}, {"t": "Write a script that performs a DNS zone transfer (AXFR) and enumerates all records.", "k": "code"}, {"t": "What is the DNS root zone? How many root servers are there? What is their anycast structure?", "k": "theory"}, {"t": "What is EDNS0 (Extension Mechanisms for DNS)? What extensions does it enable?", "k": "theory"}, {"t": "What is a DNS rebinding attack? How does it bypass browser SOP?", "k": "theory"}, {"t": "What is a registrar vs a registry in the DNS namespace?", "k": "theory"}, {"t": "What is DNSSEC trust anchor? How does a resolver validate without querying the root?", "k": "theory"}],
+  "m10": [{"t": "Explain the TLS 1.3 handshake: ClientHello, ServerHello, key exchange, certificates, Finished.", "k": "theory"}, {"t": "What is an X.509 certificate? What fields does it contain?", "k": "theory"}, {"t": "Explain PKI trust hierarchy: root CA \u2192 intermediate CA \u2192 end-entity certificate.", "k": "theory"}, {"t": "What is certificate revocation? Compare CRL, OCSP, and OCSP stapling.", "k": "theory"}, {"t": "What is a cipher suite? Break down TLS_AES_128_GCM_SHA256 into its components.", "k": "theory"}, {"t": "Explain ECDHE key exchange. How does elliptic curve DH provide forward secrecy?", "k": "theory"}, {"t": "What is mutual TLS (mTLS)? How does it authenticate both client and server?", "k": "theory"}, {"t": "What is certificate transparency (CT)? How do Merkle tree logs detect mis-issued certs?", "k": "theory"}, {"t": "What is SNI (Server Name Indication)? Why is it needed for virtual hosting?", "k": "theory"}, {"t": "What is ALPN? How is it used to negotiate HTTP/2 vs HTTP/1.1 within TLS?", "k": "theory"}, {"t": "What is HSTS (HTTP Strict Transport Security)? How does it prevent downgrade attacks?", "k": "theory"}, {"t": "What are common TLS vulnerabilities: BEAST, POODLE, DROWN, Heartbleed? Root cause of each.", "k": "theory"}, {"t": "What is TLS 0-RTT resumption? What replay attack risk does it introduce?", "k": "theory"}, {"t": "What is a wildcard certificate vs a SAN certificate? When is each appropriate?", "k": "theory"}, {"t": "What is certificate pinning? What are the operational risks?", "k": "theory"}, {"t": "Write a Python TLS server using ssl module: load cert/key, require client certificate.", "k": "code"}, {"t": "Generate a self-signed CA, intermediate CA, and leaf certificate using openssl CLI.", "k": "code"}, {"t": "Write a script that inspects a server's TLS certificate: expiry, SANs, issuer, protocol, cipher.", "k": "code"}, {"t": "Implement a JA3 TLS fingerprint computation from a ClientHello packet using scapy.", "k": "code"}, {"t": "Write a certificate chain validator from leaf to root using Python's ssl module.", "k": "code"}, {"t": "Implement HKDF (HMAC-based Key Derivation Function) in Python for TLS key derivation.", "k": "code"}, {"t": "Write a Let's Encrypt ACME HTTP-01 challenge client to obtain a certificate.", "k": "code"}, {"t": "Write a script that enumerates supported cipher suites on a TLS server using socket probing.", "k": "code"}, {"t": "Implement an OCSP stapling checker: fetch the OCSP response and verify the cert status.", "k": "code"}, {"t": "Write a mTLS client that presents its own certificate and verifies the server's chain.", "k": "code"}, {"t": "What is QUIC's CRYPTO handshake? How does it differ from the TLS record layer?", "k": "theory"}, {"t": "What is a CSR (Certificate Signing Request)? What does it contain?", "k": "theory"}, {"t": "What is DANE? How does it associate a TLS certificate with a DNS name using TLSA records?", "k": "theory"}, {"t": "What is a self-signed certificate? When is it appropriate?", "k": "theory"}, {"t": "What is CAA (Certification Authority Authorization) DNS record? How does it restrict who can issue certs for a domain?", "k": "theory"}],
+  "m11": [{"t": "Explain HTTP/1.1: request/response format, keep-alive, pipelining, and HoL blocking.", "k": "theory"}, {"t": "What is HTTP/2? How does multiplexing, HPACK header compression, and server push work?", "k": "theory"}, {"t": "What is HTTP/3 / QUIC? How does using UDP streams eliminate HoL blocking?", "k": "theory"}, {"t": "What are HTTP status codes? Explain 200, 206, 301, 302, 304, 400, 401, 403, 404, 429, 500, 502, 503, 504.", "k": "theory"}, {"t": "What is HTTP caching? Explain Cache-Control directives, ETag, Last-Modified, and conditional GET.", "k": "theory"}, {"t": "What is CORS (Cross-Origin Resource Sharing)? How does the browser enforce it with preflight?", "k": "theory"}, {"t": "What is WebSocket? How does the HTTP upgrade handshake work and what frame format does it use?", "k": "theory"}, {"t": "What is REST? What are the constraints: stateless, uniform interface, resource identification, HATEOAS?", "k": "theory"}, {"t": "What is gRPC? How does it use HTTP/2 streams and Protocol Buffers for efficient RPC?", "k": "theory"}, {"t": "What is GraphQL? How does it differ from REST in terms of request structure and over/under-fetching?", "k": "theory"}, {"t": "What is Server-Sent Events (SSE)? When is it preferred over WebSocket or polling?", "k": "theory"}, {"t": "What is HTTP/2 server push? What are its benefits and why did many browsers deprecate it?", "k": "theory"}, {"t": "What is content negotiation in HTTP (Accept, Content-Type, Accept-Encoding)?", "k": "theory"}, {"t": "What is chunked transfer encoding? How does it stream a response of unknown length?", "k": "theory"}, {"t": "What is the HTTP CONNECT method? How is it used for HTTPS tunneling through a proxy?", "k": "theory"}, {"t": "Write a raw HTTP/1.1 GET request from a TCP socket in Python (no requests library).", "k": "code"}, {"t": "Write a minimal HTTP/1.1 server in Python that serves static files with correct MIME types.", "k": "code"}, {"t": "Implement an HTTP redirect follower in Python that traces each hop and prints status + Location.", "k": "code"}, {"t": "Implement HTTP basic authentication: parse Authorization header and validate base64 credentials.", "k": "code"}, {"t": "Write a WebSocket echo server in Python using asyncio + websockets library.", "k": "code"}, {"t": "Implement a gRPC server and client in Python: define a proto, implement the service, call it.", "k": "code"}, {"t": "Write an HTTP cache with ETag support: store responses, return 304 on conditional request match.", "k": "code"}, {"t": "Implement a simple reverse proxy in Python that forwards HTTP requests to a backend.", "k": "code"}, {"t": "Write a script that parses HTTP access logs and reports top 10 URLs by request count.", "k": "code"}, {"t": "Implement a GraphQL-over-HTTP client in Python: send a query, parse the JSON response.", "k": "code"}, {"t": "What is HTTP/2 stream priority? How does it affect server response ordering?", "k": "theory"}, {"t": "What is HTTP trailers? When are they used in chunked encoding?", "k": "theory"}, {"t": "What is HPACK static vs dynamic table? How does the dynamic table shrink header overhead?", "k": "theory"}, {"t": "What is the Alt-Svc header? How does it announce HTTP/3 availability?", "k": "theory"}, {"t": "What is HTTP range request (Range: bytes=)? How is it used for resumable downloads and video seeking?", "k": "theory"}],
+  "m12": [{"t": "Explain DHCP relay agents. How do they forward DHCP broadcasts across subnets?", "k": "theory"}, {"t": "What is DHCP snooping? How does it prevent rogue DHCP servers?", "k": "theory"}, {"t": "What is NTP (Network Time Protocol)? How does stratum work and how does a client select a server?", "k": "theory"}, {"t": "What is PTP (Precision Time Protocol / IEEE 1588)? How does it achieve sub-microsecond accuracy?", "k": "theory"}, {"t": "What is SNMP v1/v2c/v3? How does v3 add authentication (MD5/SHA) and privacy (DES/AES)?", "k": "theory"}, {"t": "What are SNMP OIDs and MIBs? How do you walk a device's MIB tree?", "k": "theory"}, {"t": "What is syslog (RFC 5424)? What are severity levels 0\u20137 and facility codes?", "k": "theory"}, {"t": "Explain LDAP: DIT, DN, RDN, objectClass, and how bind/search operations work.", "k": "theory"}, {"t": "Explain SSH: key exchange algorithms, authentication methods (password/pubkey/cert), port forwarding.", "k": "theory"}, {"t": "What is SSH local vs remote vs dynamic port forwarding? What does dynamic (SOCKS) enable?", "k": "theory"}, {"t": "What is RADIUS? How does it authenticate network access (802.1X, VPN)?", "k": "theory"}, {"t": "What is TACACS+? How does it differ from RADIUS in separation of AAA functions?", "k": "theory"}, {"t": "What is Kerberos? How does ticket-based authentication avoid sending credentials over the network?", "k": "theory"}, {"t": "What is NFS v3 vs v4? How does NFSv4 add security (Kerberos), state, and compound operations?", "k": "theory"}, {"t": "What is SMB/CIFS? How does SMB3 multichannel work?", "k": "theory"}, {"t": "Write an NTP client in Python that queries pool.ntp.org and parses the response packet.", "k": "code"}, {"t": "Write an SNMP walker using pysnmp that retrieves the interface table (ifTable) from a device.", "k": "code"}, {"t": "Implement a syslog receiver in Python on UDP 514 that parses facility, severity, and message.", "k": "code"}, {"t": "Write an LDAP search client using ldap3 to list all users and their email addresses.", "k": "code"}, {"t": "Write an SSH tunnel launcher in Python using paramiko for local port forwarding.", "k": "code"}, {"t": "Implement a RADIUS Access-Request packet builder and send it to a RADIUS server.", "k": "code"}, {"t": "Write a script that checks NTP synchronization health by parsing ntpq -p output.", "k": "code"}, {"t": "Write an SNMP trap receiver that decodes and logs incoming trap OIDs and values.", "k": "code"}, {"t": "Implement a DHCP lease monitor that alerts when < 10% of pool addresses remain.", "k": "code"}, {"t": "Write a host key verification script that checks SSH server fingerprints against known_hosts.", "k": "code"}, {"t": "What is IPFIX (IP Flow Information Export)? How does it extend NetFlow v9?", "k": "theory"}, {"t": "What is Diameter? How does it replace RADIUS in LTE/5G authentication?", "k": "theory"}, {"t": "What is IPAM (IP Address Management)? What problems does it solve at enterprise scale?", "k": "theory"}, {"t": "What is SCP vs SFTP vs FTPS? How do they differ in security and protocol design?", "k": "theory"}, {"t": "What is NETCONF? How does it manage network devices differently from SNMP?", "k": "theory"}],
+  "m13": [{"t": "Compare 802.11a/b/g/n/ac/ax/be (Wi-Fi 4/5/6/6E/7): frequency bands, max throughput, key features.", "k": "theory"}, {"t": "What is OFDM? Why is it resilient to multipath interference?", "k": "theory"}, {"t": "What is OFDMA in 802.11ax? How does it allow multiple clients to transmit simultaneously?", "k": "theory"}, {"t": "What is CSMA/CA? How does RTS/CTS reduce hidden node collision probability?", "k": "theory"}, {"t": "Explain the 802.11 association process: probe, authentication, association, 4-way handshake.", "k": "theory"}, {"t": "What is the WPA2 4-way handshake? How does it derive PTK from PMK, ANonce, SNonce?", "k": "theory"}, {"t": "What is WPA3-SAE (Dragonfly)? How does it prevent offline dictionary attacks?", "k": "theory"}, {"t": "What is the KRACK attack? What was the root protocol vulnerability?", "k": "theory"}, {"t": "What is PMF (Protected Management Frames / 802.11w)? How does it stop deauth attacks?", "k": "theory"}, {"t": "What is 802.1X EAP-TLS Wi-Fi authentication? How does it differ from PSK?", "k": "theory"}, {"t": "What is 802.11r (Fast BSS Transition)? How does it speed up roaming?", "k": "theory"}, {"t": "What is MU-MIMO vs SU-MIMO? How does beamforming improve per-client throughput?", "k": "theory"}, {"t": "What is BSS coloring in 802.11ax? How does it reduce interference from overlapping BSS?", "k": "theory"}, {"t": "What is Wi-Fi 6E? What does 6 GHz band access provide over 5 GHz?", "k": "theory"}, {"t": "What is TWT (Target Wake Time) in 802.11ax? How does it extend IoT battery life?", "k": "theory"}, {"t": "Write a Python script using scapy to capture 802.11 probe requests and log SSID + MAC.", "k": "code"}, {"t": "Implement WPA2-PSK PBKDF2 key derivation in Python: SSID + passphrase \u2192 PMK.", "k": "code"}, {"t": "Write a 4-way handshake parser: extract ANonce, SNonce, MIC from a pcap capture.", "k": "code"}, {"t": "Write a script that sends 802.11 deauthentication frames using scapy (authorized testing only).", "k": "code"}, {"t": "Implement a PMKID extractor from a pcap (for authorized WPA2 security auditing).", "k": "code"}, {"t": "Write a script that scans visible SSIDs using iwlist and reports channel, signal, and security.", "k": "code"}, {"t": "Write a beacon frame parser that extracts SSID, BSSID, channel, supported rates, and RSN info.", "k": "code"}, {"t": "Implement a channel utilization analyzer that measures airtime per BSS from a pcap.", "k": "code"}, {"t": "Write a rogue AP detector: alert when a new BSSID is seen advertising a known corporate SSID.", "k": "code"}, {"t": "Write a Wi-Fi client signal strength logger that samples RSSI every second and plots it.", "k": "code"}, {"t": "What is a captive portal? How does the OS detect it via NCSI/CNA probes?", "k": "theory"}, {"t": "What is 802.11k (Radio Resource Management)? How does it help clients choose the best AP?", "k": "theory"}, {"t": "What is 802.11v (BSS Transition Management)? How does it enable AP-directed roaming?", "k": "theory"}, {"t": "What is WIDS (Wireless Intrusion Detection)? What attacks can it detect?", "k": "theory"}, {"t": "What is a mesh Wi-Fi network (802.11s)? How does it differ from a traditional WLAN?", "k": "theory"}],
+  "m14": [{"t": "What is a stateless vs stateful firewall? How does connection tracking change the model?", "k": "theory"}, {"t": "Explain iptables tables: raw, mangle, nat, filter. Describe the packet traversal order.", "k": "theory"}, {"t": "What are iptables chains: PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING?", "k": "theory"}, {"t": "What is DNAT (Destination NAT)? How is it used for port forwarding?", "k": "theory"}, {"t": "What is SNAT vs MASQUERADE? When do you use each?", "k": "theory"}, {"t": "What is Linux conntrack? What states does it track for TCP, UDP, and ICMP?", "k": "theory"}, {"t": "What is nftables? How does it unify iptables, ip6tables, arptables, and ebtables?", "k": "theory"}, {"t": "What is a DMZ? Describe a two-firewall architecture with a DMZ.", "k": "theory"}, {"t": "What is a WAF (Web Application Firewall)? How does it differ from a network firewall?", "k": "theory"}, {"t": "What is an IDS vs IPS? Compare Snort, Suricata, and Zeek.", "k": "theory"}, {"t": "What is a next-generation firewall (NGFW)? What Layer 7 capabilities does it add?", "k": "theory"}, {"t": "What is egress filtering? How does it reduce damage from a compromised internal host?", "k": "theory"}, {"t": "What is ipset? How does it efficiently match large blocklists in iptables?", "k": "theory"}, {"t": "What is a transparent proxy? How does it intercept traffic without client configuration?", "k": "theory"}, {"t": "What is hairpin NAT (NAT loopback)? Why is it needed?", "k": "theory"}, {"t": "Write iptables rules: allow inbound TCP 443, block all other inbound, allow established return traffic.", "k": "code"}, {"t": "Write iptables DNAT rules: forward external TCP 8080 \u2192 internal 192.168.1.10:80.", "k": "code"}, {"t": "Write a MASQUERADE rule for outbound NAT and verify with iptables -t nat -nvL.", "k": "code"}, {"t": "Implement a stateful packet filter in Python: track TCP state per 5-tuple, drop out-of-state packets.", "k": "code"}, {"t": "Write nftables rules equivalent to a basic iptables INPUT drop-all policy with established/related exception.", "k": "code"}, {"t": "Write a port scan detector using iptables recent module: block IPs that probe > 10 ports in 60s.", "k": "code"}, {"t": "Implement a rate-limiting rule: limit SSH (port 22) to 3 new connections/minute per source IP.", "k": "code"}, {"t": "Write a Snort rule that alerts on HTTP requests containing SQL injection patterns (UNION SELECT).", "k": "code"}, {"t": "Write an ipset script: create a set from a threat feed URL, apply it as an iptables DROP.", "k": "code"}, {"t": "Implement a connection log aggregator that reads /proc/net/nf_conntrack and writes CSV.", "k": "code"}, {"t": "What is REJECT vs DROP in iptables? When should you use each?", "k": "theory"}, {"t": "What is an application-layer gateway (ALG)? Why does FTP need one with NAT?", "k": "theory"}, {"t": "What is conntrack zone? How is it used to handle asymmetric routing?", "k": "theory"}, {"t": "What is iptables owner match (-m owner)? How do you restrict outbound by UID/GID?", "k": "theory"}, {"t": "What is fail2ban? How does it use iptables to block repeated authentication failures?", "k": "theory"}],
+  "m15": [{"t": "Explain IPsec: AH vs ESP headers, transport vs tunnel mode. When do you use each?", "k": "theory"}, {"t": "What is IKEv2? Walk through Phase 1 and Phase 2 (child SA) negotiation.", "k": "theory"}, {"t": "What is WireGuard? How does it differ from OpenVPN in design philosophy and performance?", "k": "theory"}, {"t": "What is OpenVPN? How does it use TLS for control channel and a data channel cipher?", "k": "theory"}, {"t": "What is GRE (Generic Routing Encapsulation)? When is it used? What are its limitations?", "k": "theory"}, {"t": "What is VXLAN? How does it encapsulate L2 frames in UDP (port 4789) for overlay networking?", "k": "theory"}, {"t": "What is GENEVE? How does it improve on VXLAN for programmable tunneling?", "k": "theory"}, {"t": "What is NAT traversal (NAT-T) for IPsec? How does ESP-in-UDP (port 4500) solve the problem?", "k": "theory"}, {"t": "What is split tunneling? What security risks does it introduce?", "k": "theory"}, {"t": "What is SD-WAN? How does it replace traditional MPLS WAN with application-aware routing?", "k": "theory"}, {"t": "What is DMVPN? How does NHRP enable spoke-to-spoke tunnels dynamically?", "k": "theory"}, {"t": "What is ZeroTier? How does it create a virtual L2 LAN over the Internet?", "k": "theory"}, {"t": "What is Tailscale? How does it build on WireGuard with a control plane for key distribution?", "k": "theory"}, {"t": "What is MPLS L3VPN? How do PE routers use VRFs and MP-BGP to isolate customer routes?", "k": "theory"}, {"t": "What is an L2TP/IPsec VPN? Why was this combination common for mobile devices?", "k": "theory"}, {"t": "Set up a WireGuard tunnel: generate key pairs, write wg0.conf, bring up, verify with wg show.", "k": "code"}, {"t": "Write GRE tunnel creation script using ip tunnel add/set/up commands on Linux.", "k": "code"}, {"t": "Implement VXLAN encapsulation in Python: wrap an Ethernet frame in a VXLAN/UDP/IP packet.", "k": "code"}, {"t": "Write a tun/tap interface creator in Python that reads/writes raw IP packets from userspace.", "k": "code"}, {"t": "Implement AES-GCM encrypt/decrypt for a VPN packet: nonce, ciphertext, authentication tag.", "k": "code"}, {"t": "Write a VXLAN VTEP simulator: two Python processes exchange encapsulated frames via UDP.", "k": "code"}, {"t": "Write a WireGuard mesh config generator for N peers with full mesh AllowedIPs.", "k": "code"}, {"t": "Implement a packet replay protection filter using sequence number + sliding window bitmap.", "k": "code"}, {"t": "Write a VPN tunnel monitor that alerts when ping to the remote end exceeds 200ms.", "k": "code"}, {"t": "Write an IPsec strongSwan config for IKEv2 between two Linux hosts with pre-shared key.", "k": "code"}, {"t": "What is hub-and-spoke vs full-mesh VPN topology? What are the scalability tradeoffs?", "k": "theory"}, {"t": "What is PPTP? Why is it considered insecure (MS-CHAPv2 vulnerability)?", "k": "theory"}, {"t": "What is MPLS traffic engineering (RSVP-TE)? How does it reserve bandwidth on a specific path?", "k": "theory"}, {"t": "What is FlexVPN? How does it unify IKEv2 VPNs in Cisco IOS?", "k": "theory"}, {"t": "What is a DMVPN Phase 1 vs Phase 2 vs Phase 3? What changes in each phase?", "k": "theory"}],
+  "m16": [{"t": "What is Wireshark's capture filter (BPF) vs display filter? Give 5 examples of each.", "k": "theory"}, {"t": "What is tcpdump? Give 5 useful one-liners for different capture scenarios.", "k": "theory"}, {"t": "What is NetFlow v5/v9/IPFIX? How does a flow exporter summarize traffic?", "k": "theory"}, {"t": "What is sFlow? How does it differ from NetFlow in hardware sampling methodology?", "k": "theory"}, {"t": "What is SNMP polling? What is the difference between Get, GetNext, GetBulk, and Set?", "k": "theory"}, {"t": "What is an SNMP trap vs an SNMP inform? How do they differ in reliability?", "k": "theory"}, {"t": "What is a network baseline? Why is it important for anomaly detection?", "k": "theory"}, {"t": "What is a span port (port mirroring) vs a network tap? When would you use each?", "k": "theory"}, {"t": "What is BPF (Berkeley Packet Filter)? How does eBPF extend it for in-kernel telemetry?", "k": "theory"}, {"t": "What is Zeek (formerly Bro)? What metadata does it extract from traffic?", "k": "theory"}, {"t": "What is OpenTelemetry? How does it standardize distributed tracing, metrics, and logs?", "k": "theory"}, {"t": "What is Prometheus? How does it scrape and store time-series metrics?", "k": "theory"}, {"t": "What is RMON (Remote Monitoring)? How does it extend SNMP for traffic analysis?", "k": "theory"}, {"t": "What is streaming telemetry (gNMI/gRPC)? How does it replace SNMP polling?", "k": "theory"}, {"t": "What is a network flow anomaly? How do you detect DDoS, data exfiltration, or beaconing from flow data?", "k": "theory"}, {"t": "Write a tcpdump one-liner that captures only TCP SYN packets on port 443, saves to pcap.", "k": "code"}, {"t": "Write a script using scapy to detect TCP retransmissions in a pcap.", "k": "code"}, {"t": "Write a NetFlow v5 parser in Python that prints top talkers by bytes.", "k": "code"}, {"t": "Implement a bandwidth monitor using psutil: sample interface RX/TX bytes/sec every second.", "k": "code"}, {"t": "Write a script that reads a pcap, computes per-flow RTT from SYN/SYN-ACK pairs.", "k": "code"}, {"t": "Write an SNMP poller that graphs interface utilization for all ports on a switch.", "k": "code"}, {"t": "Implement an eBPF XDP program in C that counts packets per destination port.", "k": "code"}, {"t": "Write a Prometheus exporter in Python that exposes interface RX/TX bytes as metrics.", "k": "code"}, {"t": "Write a script that detects duplicate ACKs in a pcap and computes per-flow loss rate.", "k": "code"}, {"t": "Implement a syslog aggregator that collects from 10 hosts and writes to a central file.", "k": "code"}, {"t": "What is Grafana? How does it visualize Prometheus metrics?", "k": "theory"}, {"t": "What is distributed tracing? What is a trace ID, span, and parent span?", "k": "theory"}, {"t": "What is the ELK stack (Elasticsearch, Logstash, Kibana)? How is it used for network log analysis?", "k": "theory"}, {"t": "What is a NetFlow collector? Name 3 open-source tools.", "k": "theory"}, {"t": "What is P4 (Programming Protocol-Independent Packet Processors)? How does it enable custom telemetry?", "k": "theory"}],
+  "m17": [{"t": "What is SDN? How does it separate the control plane from the data plane?", "k": "theory"}, {"t": "What is OpenFlow? How does a controller push flow rules to an OpenFlow switch?", "k": "theory"}, {"t": "What is an SDN controller? Compare ONOS, OpenDaylight, and Ryu.", "k": "theory"}, {"t": "What is NFV (Network Functions Virtualization)? How does it replace physical appliances with VMs?", "k": "theory"}, {"t": "What is an AWS VPC? Explain subnets, route tables, Internet Gateway, NAT Gateway, and peering.", "k": "theory"}, {"t": "What is a security group vs a NACL in AWS? How do they differ in statefulness and ordering?", "k": "theory"}, {"t": "What is AWS Transit Gateway vs VPC peering? When would you choose each?", "k": "theory"}, {"t": "What is a Kubernetes CNI plugin? Compare Flannel, Calico, Cilium, and WeaveNet.", "k": "theory"}, {"t": "What is a Kubernetes Service (ClusterIP, NodePort, LoadBalancer)? How does kube-proxy implement it?", "k": "theory"}, {"t": "What is a Kubernetes Ingress controller? How does it route HTTP traffic to services?", "k": "theory"}, {"t": "What is eBPF in Cilium? How does it replace iptables for Kubernetes networking?", "k": "theory"}, {"t": "What is a service mesh (Istio, Linkerd)? What does the sidecar proxy pattern add?", "k": "theory"}, {"t": "What is mTLS in a service mesh? How does Istio automate certificate issuance per pod?", "k": "theory"}, {"t": "What is AWS Direct Connect vs Site-to-Site VPN?", "k": "theory"}, {"t": "What is SR-IOV? How does it bypass the hypervisor for VM networking performance?", "k": "theory"}, {"t": "Set up OVS (Open vSwitch) and install a flow rule via Ryu OpenFlow controller.", "k": "code"}, {"t": "Write a Ryu app that implements L2 learning switch behavior.", "k": "code"}, {"t": "Write a Kubernetes NetworkPolicy YAML that denies all ingress except from a specific namespace.", "k": "code"}, {"t": "Write a Terraform script that creates a VPC with public/private subnets, IGW, and NAT GW.", "k": "code"}, {"t": "Write an eBPF XDP program in C that drops packets from a specific source IP at line rate.", "k": "code"}, {"t": "Write a Calico BGP peer configuration that announces pod CIDRs to an upstream router.", "k": "code"}, {"t": "Write a script that lists Kubernetes pod IPs and their nodes using the API.", "k": "code"}, {"t": "Write a Cilium L7 NetworkPolicy YAML that allows only HTTP GET /api from specific pods.", "k": "code"}, {"t": "Implement a simple load balancer using iptables DNAT that round-robins across 3 backends.", "k": "code"}, {"t": "Write an AWS boto3 script that creates a VPC, subnet, IGW, route table, and a security group.", "k": "code"}, {"t": "What is EVPN (Ethernet VPN) with VXLAN? How does it use BGP to distribute MAC/IP reachability?", "k": "theory"}, {"t": "What is a leaf-spine (Clos) fabric? Why has it replaced three-tier data center architecture?", "k": "theory"}, {"t": "What is BGP unnumbered? How is it used in data center leaf-spine fabrics?", "k": "theory"}, {"t": "What is DPDK? How does kernel bypass improve packet processing throughput?", "k": "theory"}, {"t": "What is a Kubernetes LoadBalancer service? How does MetalLB implement it on bare metal?", "k": "theory"}],
+  "m18": [{"t": "What is kernel bypass networking? Why does it improve throughput vs the Linux network stack?", "k": "theory"}, {"t": "What is DPDK? What is a Poll Mode Driver (PMD)? What is huge page memory used for?", "k": "theory"}, {"t": "What is RDMA (Remote Direct Memory Access)? Compare InfiniBand, RoCE v1/v2, and iWARP.", "k": "theory"}, {"t": "What is RoCEv2? How does it run RDMA over Ethernet with UDP/IP encapsulation?", "k": "theory"}, {"t": "What is zero-copy networking? How do sendfile() and splice() avoid userspace copies?", "k": "theory"}, {"t": "What is io_uring? How do submission and completion queues reduce syscall overhead?", "k": "theory"}, {"t": "What is XDP (eXpress Data Path)? How does it process packets before the Linux network stack?", "k": "theory"}, {"t": "What is AF_XDP socket? How does it combine XDP with userspace packet processing?", "k": "theory"}, {"t": "What is RSS (Receive Side Scaling)? How does it distribute packets across CPU cores via hash?", "k": "theory"}, {"t": "What is GRO (Generic Receive Offload) and TSO (TCP Segmentation Offload)?", "k": "theory"}, {"t": "What is NUMA-aware networking? How does memory locality affect packet processing latency?", "k": "theory"}, {"t": "What is a lock-free ring buffer? How is it used for inter-thread packet passing in DPDK?", "k": "theory"}, {"t": "What is RDMA queue pair (QP)? Explain send queue, receive queue, and completion queue.", "k": "theory"}, {"t": "What is line-rate packet processing? What is the PPS rate of 100GbE at 64-byte packets?", "k": "theory"}, {"t": "What is VHOST-USER? How does it improve virtio VM networking performance via shared memory?", "k": "theory"}, {"t": "Write a DPDK hello world in C: init EAL, configure a port, receive and drop packets.", "k": "code"}, {"t": "Write a zero-copy file server in C using sendfile().", "k": "code"}, {"t": "Write an XDP program in C that counts packets per source IP and exposes a BPF map.", "k": "code"}, {"t": "Write an AF_XDP receiver in C that reads packets from a NIC without the kernel stack.", "k": "code"}, {"t": "Implement a SPSC (single-producer single-consumer) lock-free ring buffer in C.", "k": "code"}, {"t": "Write an io_uring echo server in C using IORING_OP_RECV and IORING_OP_SEND.", "k": "code"}, {"t": "Write a CPU pinning + NUMA memory allocation setup for a packet processing thread in C.", "k": "code"}, {"t": "Implement a DPDK application that classifies packets by EtherType and counts per type.", "k": "code"}, {"t": "Write a GRE encapsulator in DPDK: receive raw IP from one port, add GRE header, transmit.", "k": "code"}, {"t": "Write a benchmark comparing recv() syscall rate vs AF_XDP busy-poll throughput.", "k": "code"}, {"t": "What is interrupt coalescing (NAPI)? How does it trade latency for throughput?", "k": "theory"}, {"t": "What is hardware timestamping in NICs? How is it used for PTP synchronization?", "k": "theory"}, {"t": "What is SmartNIC / DPU (Data Processing Unit)? What offloads does it provide?", "k": "theory"}, {"t": "What is P4 language? How does it program the data plane of switches and SmartNICs?", "k": "theory"}, {"t": "What is QUIC's impact on high-performance networking? Why can it underperform raw TCP at high throughput?", "k": "theory"}],
+  "m19": [{"t": "What is a SYN flood attack? How do SYN cookies prevent it?", "k": "theory"}, {"t": "What is a DDoS attack? Compare volumetric, protocol (SYN flood), and application-layer (HTTP flood) attacks.", "k": "theory"}, {"t": "What is IP spoofing? What is BCP38 (ingress filtering) and how does it prevent amplification attacks?", "k": "theory"}, {"t": "What is a DNS amplification attack? What amplification factor can it achieve?", "k": "theory"}, {"t": "What is BGP hijacking? Give a real-world example (e.g., Pakistan Telecom 2008, Rostelecom 2020).", "k": "theory"}, {"t": "What is RPKI (Resource Public Key Infrastructure)? How does ROV (Route Origin Validation) prevent hijacking?", "k": "theory"}, {"t": "What is a man-in-the-middle attack? How does ARP spoofing enable it on a LAN?", "k": "theory"}, {"t": "What is a VLAN hopping attack? How does double tagging and switch spoofing enable it?", "k": "theory"}, {"t": "What is 802.1X port-based NAC? How does it prevent unauthorized device access?", "k": "theory"}, {"t": "What is zero-trust networking? What are its core principles (never trust, always verify, least privilege)?", "k": "theory"}, {"t": "What is microsegmentation? How does it differ from traditional VLAN-based segmentation?", "k": "theory"}, {"t": "What is a rogue DHCP server attack? How does DHCP snooping prevent it?", "k": "theory"}, {"t": "What is a BGP prefix de-aggregation attack? How does max-prefix filtering mitigate it?", "k": "theory"}, {"t": "What is traffic analysis (side-channel)? How can an adversary infer data from encrypted traffic patterns?", "k": "theory"}, {"t": "What is a network honeypot? How does it detect lateral movement?", "k": "theory"}, {"t": "Write a SYN flood simulator using scapy with random source IPs (authorized testing only).", "k": "code"}, {"t": "Write an ARP spoofing detector that watches for conflicting IP-to-MAC bindings.", "k": "code"}, {"t": "Write a port knocking daemon in Python: open SSH only after knock sequence 7000/8000/9000.", "k": "code"}, {"t": "Write a DNS tunneling detector: flag queries with encoded payloads in subdomains.", "k": "code"}, {"t": "Write a BGP route monitor that alerts when a prefix is announced from an unexpected AS.", "k": "code"}, {"t": "Implement a connection rate limiter: alert if any src IP opens > 50 TCP connections/sec.", "k": "code"}, {"t": "Write a honeypot TCP listener that logs all connection attempts and payloads.", "k": "code"}, {"t": "Write a TLS scanner that checks a server for weak cipher suites and expired certs.", "k": "code"}, {"t": "Implement an IP reputation checker against AbuseIPDB API.", "k": "code"}, {"t": "Write a microsegmentation policy simulator: given a policy table, accept/reject flows.", "k": "code"}, {"t": "What is SOAR (Security Orchestration, Automation, and Response)? How does it automate incident response?", "k": "theory"}, {"t": "What is a network bastion host? How does it reduce attack surface?", "k": "theory"}, {"t": "What is lateral movement in a network attack? What network indicators reveal it?", "k": "theory"}, {"t": "What is anycast-based DDoS mitigation? How does Cloudflare Magic Transit absorb attack traffic?", "k": "theory"}, {"t": "What is SASE (Secure Access Service Edge)? How does it converge SD-WAN and security?", "k": "theory"}],
+  "m20": [{"t": "What is a three-tier network (access/distribution/core) vs a spine-leaf (Clos) fabric?", "k": "theory"}, {"t": "What is oversubscription in a network fabric? How do you calculate it?", "k": "theory"}, {"t": "What is HSRP vs VRRP vs GLBP for first-hop redundancy?", "k": "theory"}, {"t": "What is BFD (Bidirectional Forwarding Detection)? How does it speed up failure detection?", "k": "theory"}, {"t": "What is a peering relationship vs a transit relationship in Internet routing?", "k": "theory"}, {"t": "What is an IXP (Internet Exchange Point)? How does settlement-free peering work?", "k": "theory"}, {"t": "What is anycast routing? How do CDNs and DNS providers use it for geo-distribution?", "k": "theory"}, {"t": "What is network capacity planning? What utilization threshold triggers an upgrade?", "k": "theory"}, {"t": "What is BGP multi-homing? How does a customer announce its prefix to multiple ISPs?", "k": "theory"}, {"t": "What is a Point of Presence (PoP)? How does CDN PoP placement reduce latency?", "k": "theory"}, {"t": "What is a Tier 1 ISP? What makes a network transit-free?", "k": "theory"}, {"t": "What is network virtualization? How do VRFs provide per-customer routing isolation?", "k": "theory"}, {"t": "What is 400GbE? What optical transceiver technologies (ZR, ZR+, FR4) does it use?", "k": "theory"}, {"t": "What is network automation? Compare Ansible, NAPALM, and Terraform for network device management.", "k": "theory"}, {"t": "What is intent-based networking (IBN)? How does it abstract desired state from implementation?", "k": "theory"}, {"t": "Design a HA data center network: two spine switches, four leaf switches, dual-home all servers.", "k": "theory"}, {"t": "Write a VRRP keepalived configuration for two routers with priority and preempt.", "k": "code"}, {"t": "Write a capacity planning script: poll interface utilization via SNMP, flag > 80% for 5 consecutive polls.", "k": "code"}, {"t": "Write an ECMP setup using ip route with 3 nexthops and verify with ip route show.", "k": "code"}, {"t": "Implement a BGP route reflector simulator: distribute iBGP routes without full mesh.", "k": "code"}, {"t": "Write an Ansible playbook that configures OSPF on multiple routers from an inventory.", "k": "code"}, {"t": "Write a network topology discovery tool: SSH to switches, parse LLDP neighbors, build a graph.", "k": "code"}, {"t": "Write a failover test: bring down primary link, verify traffic reroutes, restore, verify again.", "k": "code"}, {"t": "Implement a network diagram generator using networkx: nodes=routers, edges=links with labels.", "k": "code"}, {"t": "Write a BFD session monitor that alerts when any session goes down.", "k": "code"}, {"t": "What is MPLS traffic engineering (RSVP-TE)? How does it constrain path selection?", "k": "theory"}, {"t": "What is Segment Routing (SR-MPLS / SRv6)? How does it replace RSVP-TE?", "k": "theory"}, {"t": "What is a spine-leaf rack-and-stack design? What is the cabling model?", "k": "theory"}, {"t": "What is network convergence time? How do you measure and reduce it?", "k": "theory"}, {"t": "What is 5G network slicing? How does it provide virtual networks over shared RAN and core?", "k": "theory"}],
+  "m21": [{"t": "Explain the Linux socket API call sequence: socket, bind, listen, accept, read, write, close.", "k": "theory"}, {"t": "What is the sk_buff (socket buffer) structure? What fields does it contain?", "k": "theory"}, {"t": "Explain the Linux netfilter framework: how do iptables and nftables hook into it?", "k": "theory"}, {"t": "What are netfilter hooks: PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING?", "k": "theory"}, {"t": "What is the tc (traffic control) subsystem? Explain qdisc, class, and filter.", "k": "theory"}, {"t": "What is HTB (Hierarchical Token Bucket)? How do you rate-limit traffic per IP?", "k": "theory"}, {"t": "What is FQ-CoDel? How does it reduce bufferbloat?", "k": "theory"}, {"t": "What is NAPI? How does it reduce interrupt overhead under high packet rates?", "k": "theory"}, {"t": "What is a Linux bridge? How does it implement software L2 switching?", "k": "theory"}, {"t": "What is a veth pair? How is it used to connect namespaces and containers?", "k": "theory"}, {"t": "What is a network namespace? What networking state does it isolate?", "k": "theory"}, {"t": "What is a macvlan vs an ipvlan interface?", "k": "theory"}, {"t": "What is the Linux TCP backlog? What is the difference between the syn backlog and accept queue?", "k": "theory"}, {"t": "What is SO_REUSEPORT? How does it distribute load across multiple server processes?", "k": "theory"}, {"t": "What is GRO coalescing? How does it affect packet timestamp accuracy?", "k": "theory"}, {"t": "Write a C TCP server using epoll that handles 10,000 concurrent connections.", "k": "code"}, {"t": "Write a raw socket program in C that sends a custom ICMP echo with a specific payload.", "k": "code"}, {"t": "Write tc commands to shape outbound traffic from 192.168.1.100 to 1 Mbit/s using HTB.", "k": "code"}, {"t": "Write a netns script: create two namespaces, connect with veth pair, assign IPs, ping across.", "k": "code"}, {"t": "Write a Linux bridge setup: create br0, add eth0 and veth0, set IP on bridge.", "k": "code"}, {"t": "Write a C program that uses setsockopt to set SO_RCVBUF, TCP_NODELAY, SO_REUSEPORT.", "k": "code"}, {"t": "Write an AF_PACKET SOCK_RAW sniffer in C that prints Ethernet + IP headers.", "k": "code"}, {"t": "Write a container networking setup: create namespace, veth, connect to bridge, add default route.", "k": "code"}, {"t": "Implement SO_TIMESTAMPING: send a packet and read the kernel TX hardware timestamp.", "k": "code"}, {"t": "Write an eBPF TC ingress program that rate-limits packets from a specific src IP.", "k": "code"}, {"t": "What is the ip_forward sysctl? What else must you set to make Linux route packets?", "k": "theory"}, {"t": "What is TCP_QUICKACK? How does it interact with delayed ACK?", "k": "theory"}, {"t": "What is a TUN device vs a TAP device? How are they used in VPNs?", "k": "theory"}, {"t": "What is XPS (Transmit Packet Steering)? How does it reduce TX lock contention?", "k": "theory"}, {"t": "What is RPS (Receive Packet Steering)? How does it push RX processing to other CPUs?", "k": "theory"}],
+  "m22": [{"t": "What is NETCONF (RFC 6241)? How does it use XML over SSH to manage network devices?", "k": "theory"}, {"t": "What is YANG (Yet Another Next Generation)? How does it model network configuration data?", "k": "theory"}, {"t": "What is RESTCONF (RFC 8040)? How does it expose YANG models over HTTP/JSON?", "k": "theory"}, {"t": "What is gNMI (gRPC Network Management Interface)? How does it replace SNMP for streaming telemetry?", "k": "theory"}, {"t": "What is OpenConfig? How does it provide vendor-neutral YANG models for network devices?", "k": "theory"}, {"t": "What is Ansible for networking? Compare ios_command, napalm_get, and netconf_get modules.", "k": "theory"}, {"t": "What is Nornir? How does it provide multithreaded network automation in pure Python?", "k": "theory"}, {"t": "What is NAPALM (Network Automation and Programmability Abstraction Layer)? What drivers does it support?", "k": "theory"}, {"t": "What is Terraform for network infrastructure? How does it model desired state and apply diffs?", "k": "theory"}, {"t": "What is a GitOps workflow for network configuration? How does a PR trigger a network change?", "k": "theory"}, {"t": "What is network CI/CD? What tests do you run before pushing a config change to production?", "k": "theory"}, {"t": "What is a network source of truth (SoT)? Compare NetBox, Nautobot, and manual IPAM.", "k": "theory"}, {"t": "What is idempotency in network automation? Why is it critical for safe push operations?", "k": "theory"}, {"t": "What is intent-based networking (IBN)? How does Apstra or Juniper Paragon implement it?", "k": "theory"}, {"t": "What is event-driven automation? How does Salt Event Bus or AWX trigger workflows?", "k": "theory"}, {"t": "Write a NETCONF Python client using ncclient to get running config and edit it.", "k": "code"}, {"t": "Write a gNMI subscriber in Python that streams interface counters every 10 seconds.", "k": "code"}, {"t": "Write an Ansible playbook that configures interface IP addresses on 5 routers from inventory.", "k": "code"}, {"t": "Write a Nornir script that SSH-logins to 10 devices and retrieves their BGP neighbor state.", "k": "code"}, {"t": "Write a NAPALM script that compares running config vs golden config and prints the diff.", "k": "code"}, {"t": "Write a Terraform HCL configuration that provisions a Cisco CSR 1000v VM in AWS.", "k": "code"}, {"t": "Write a Python YANG model parser using pyang that validates a config against a YANG schema.", "k": "code"}, {"t": "Write a GitOps pipeline: on PR merge, run Nornir to push config changes to staging devices.", "k": "code"}, {"t": "Write an OpenConfig client that queries BGP neighbor state via gNMI from a Nokia SR OS device.", "k": "code"}, {"t": "Write a network change management script: backup config, apply change, run tests, rollback on failure.", "k": "code"}, {"t": "What is Network Device YANG (NDY)? How does it differ from OpenConfig YANG?", "k": "theory"}, {"t": "What is a network digital twin? How is it used to validate changes before production push?", "k": "theory"}, {"t": "What is batfish? How does it perform vendor-neutral network analysis from configuration files?", "k": "theory"}, {"t": "What is gNOI (gRPC Network Operations Interface)? What operations does it define?", "k": "theory"}, {"t": "What is event-driven Ansible? How does it react to network events automatically?", "k": "theory"}],
+  "m23": [{"t": "What is MQTT? Explain the broker model, publish/subscribe, QoS levels 0/1/2, and retained messages.", "k": "theory"}, {"t": "What is CoAP (Constrained Application Protocol)? How does it adapt HTTP semantics for UDP?", "k": "theory"}, {"t": "What is DTLS? How is it used to secure CoAP traffic?", "k": "theory"}, {"t": "What is Zigbee? What frequency band, topology, and mesh networking does it use?", "k": "theory"}, {"t": "What is Z-Wave? How does it differ from Zigbee in frequency and mesh design?", "k": "theory"}, {"t": "What is LoRaWAN? What is the difference between Class A, B, and C devices?", "k": "theory"}, {"t": "What is BLE (Bluetooth Low Energy) Mesh? How does it differ from classic Bluetooth?", "k": "theory"}, {"t": "What is Thread? How does it use IPv6 and 6LoWPAN for mesh networking?", "k": "theory"}, {"t": "What is Matter (formerly CHIP)? How does it unify smart home device interoperability?", "k": "theory"}, {"t": "What is 6LoWPAN? How does it compress IPv6 headers for 802.15.4 networks?", "k": "theory"}, {"t": "What is Time-Sensitive Networking (TSN / 802.1Qbv/Qav/Qcc)? What guarantees does it provide?", "k": "theory"}, {"t": "What is IEEE 1588 PTP? How does it synchronize clocks to sub-microsecond accuracy?", "k": "theory"}, {"t": "What is EtherCAT? How does it achieve deterministic cycle times for industrial automation?", "k": "theory"}, {"t": "What is OPC-UA? How does it provide a vendor-neutral interface for industrial device communication?", "k": "theory"}, {"t": "What is AMQP (Advanced Message Queuing Protocol)? How does it model exchanges, queues, and bindings?", "k": "theory"}, {"t": "Write a MQTT publisher and subscriber in Python using paho-mqtt with QoS 1.", "k": "code"}, {"t": "Write a CoAP GET/POST client in Python using aiocoap.", "k": "code"}, {"t": "Implement a simple MQTT broker simulation in Python: track topics and deliver to subscribers.", "k": "code"}, {"t": "Write a LoRaWAN packet decoder in Python: parse PHYPayload, FHDR, FPort, FRMPayload.", "k": "code"}, {"t": "Write a BLE advertisement packet parser using bleak that logs device name and RSSI.", "k": "code"}, {"t": "Implement a TSN schedule simulator: define 3 streams with different periods and simulate gate control.", "k": "code"}, {"t": "Write a PTP delay request/response exchange in Python using scapy.", "k": "code"}, {"t": "Implement a 6LoWPAN header compression/decompression for a simple IPv6 packet in Python.", "k": "code"}, {"t": "Write an MQTT-to-HTTP bridge in Python: subscribe to a topic, forward payload to REST API.", "k": "code"}, {"t": "Write a device shadow simulator: maintain last-known state and publish delta on reconnect.", "k": "code"}, {"t": "What is WirelessHART? How does it adapt HART for wireless mesh in process automation?", "k": "theory"}, {"t": "What is ISA-100.11a? How does it compare to WirelessHART for industrial IoT?", "k": "theory"}, {"t": "What is NB-IoT? How does it achieve deep indoor coverage vs LTE-M?", "k": "theory"}, {"t": "What is an LPWAN (Low-Power Wide-Area Network)? Compare LoRa, Sigfox, and NB-IoT.", "k": "theory"}, {"t": "What is a cellular IoT gateway? What protocols does it translate between cellular and local networks?", "k": "theory"}],
+  "m24": [{"t": "What are the key design principles of a good network protocol? List and explain 8+.", "k": "theory"}, {"t": "What is idempotency in protocol design? Why does it matter for retransmission safety?", "k": "theory"}, {"t": "How do you design a binary framing layer? Compare length-prefix, delimiter-based, and fixed-size.", "k": "theory"}, {"t": "What is a protocol state machine? Design one for a simplified TCP-like 3-way handshake.", "k": "theory"}, {"t": "What is protocol versioning? How do you design backward compatibility into a binary protocol?", "k": "theory"}, {"t": "What is Protobuf (Protocol Buffers)? How does field number tagging enable forward/backward compatibility?", "k": "theory"}, {"t": "What is gRPC? How does it map procedure calls to HTTP/2 streams?", "k": "theory"}, {"t": "What is WebSocket framing? Explain opcode, masking, and fragmentation in the frame format.", "k": "theory"}, {"t": "What is SCTP (Stream Control Transmission Protocol)? What does it add over TCP?", "k": "theory"}, {"t": "What is QUIC stream and connection-level flow control? How does it differ from TCP?", "k": "theory"}, {"t": "What is QUIC loss detection? How does it use packet number spaces and ACK ranges?", "k": "theory"}, {"t": "What is QUIC connection migration? How does it survive IP/port changes?", "k": "theory"}, {"t": "What is capnproto? How does it achieve zero-copy deserialization?", "k": "theory"}, {"t": "What is flatbuffers? How does it allow random access without parsing?", "k": "theory"}, {"t": "What is CBOR (Concise Binary Object Representation)? How does it extend JSON to binary?", "k": "theory"}, {"t": "Design a reliable ordered protocol over UDP: define packet format with sequence, ACK, checksum.", "k": "theory"}, {"t": "Write a Protobuf schema for a sensor reading and serialize/deserialize it in Python.", "k": "code"}, {"t": "Implement a length-prefixed binary framing layer in Python: encode and decode messages.", "k": "code"}, {"t": "Write a gRPC service definition in proto3 for a device telemetry API; implement client and server.", "k": "code"}, {"t": "Implement a custom binary protocol dispatcher: opcode \u2192 handler map with request/response.", "k": "code"}, {"t": "Write a WebSocket server in Python (asyncio) that echoes JSON messages.", "k": "code"}, {"t": "Implement a sliding window with SACK over UDP in Python.", "k": "code"}, {"t": "Write a protocol fuzzer that sends malformed packets with random field values to a server.", "k": "code"}, {"t": "Write a STUN client in Python that sends a Binding Request and parses XOR-MAPPED-ADDRESS.", "k": "code"}, {"t": "Implement QUIC-style packet number space: maintain separate counters for Initial, Handshake, 1-RTT.", "k": "code"}, {"t": "What is ICE (Interactive Connectivity Establishment)? How does it coordinate STUN/TURN for NAT traversal?", "k": "theory"}, {"t": "What is TURN (Traversal Using Relays around NAT)? When does TURN relay instead of direct connection?", "k": "theory"}, {"t": "What is MessagePack? How does it compare to JSON and Protobuf in encoding efficiency?", "k": "theory"}, {"t": "What is AMQP 0-9-1 vs AMQP 1.0? How do they differ architecturally?", "k": "theory"}, {"t": "What is the IETF standards process (RFC \u2192 Internet Draft \u2192 Proposed Standard \u2192 Internet Standard)?", "k": "theory"}]
+};
+const MODULES_TOTALS={"m01":30,"m02":30,"m03":30,"m04":30,"m05":30,"m06":30,"m07":30,"m08":30,"m09":30,"m10":30,"m11":30,"m12":30,"m13":30,"m14":30,"m15":30,"m16":30,"m17":30,"m18":30,"m19":30,"m20":30,"m21":30,"m22":30,"m23":30,"m24":30};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(SKEY)||'{}')}catch(e){}
+let currentMid=null,rendered={};
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function goToIssue(key){
+  const inp=document.getElementById('iss-'+key);if(!inp)return;
+  const n=parseInt(inp.value.trim());
+  if(!n||n<1){inp.focus();inp.style.borderColor='#ff4757';setTimeout(()=>{inp.style.borderColor='';},800);return;}
+  window.open('https://github.com/'+GH_REPO+'/issues/'+n,'_blank','noopener');
+}
+function saveIssue(key){
+  const inp=document.getElementById('iss-'+key);if(!inp)return;
+  const n=inp.value.trim();const btn=document.getElementById('issbtn-'+key);
+  if(n&&parseInt(n)>0){saved[key+'_iss']=n;if(btn)btn.classList.add('has-issue');}
+  else{delete saved[key+'_iss'];if(btn)btn.classList.remove('has-issue');}
+  try{localStorage.setItem(SKEY,JSON.stringify(saved))}catch(e){}
+}
+function renderModule(mid){
+  if(rendered[mid])return;rendered[mid]=true;
+  const tbody=document.getElementById(mid+'-tbody');if(!tbody)return;
+  const qs=MODULES_DATA[mid]||[];tbody.innerHTML='';
+  qs.forEach((item,i)=>{
+    const key=mid+'_q'+i;
+    const isDone=saved[key]===true;
+    const savedIss=saved[key+'_iss']||'';
+    const ty=item.k==='code'?'code':'theory';
+    const tyClass=ty==='code'?'type-code':'type-theory';
+    const qnum='Q'+String(i+1).padStart(3,'0');
+    const hasIssue=savedIss?' has-issue':'';
+    const tr=document.createElement('tr');
+    tr.className='q-row'+(isDone?' checked':'');
+    tr.innerHTML=
+      '<td><div class="q-check'+(isDone?' checked':'')+'" data-key="'+key+'" data-mid="'+mid+'" onclick="toggleQ(this)"></div></td>'+
+      '<td class="q-num">'+qnum+'</td>'+
+      '<td class="q-text">'+escapeHtml(item.t)+'</td>'+
+      '<td><span class="q-type '+tyClass+'">'+ty+'</span></td>'+
+      '<td><div class="q-issue-cell">'+
+        '<input class="q-issue-input" id="iss-'+key+'" data-qkey="'+key+'" type="number" min="1" placeholder="#" value="'+escapeHtml(savedIss)+'" onchange="saveIssue('+JSON.stringify(key)+')" />'+
+        '<button class="q-issue-btn'+hasIssue+'" id="issbtn-'+key+'" onclick="saveIssue('+JSON.stringify(key)+');goToIssue('+JSON.stringify(key)+')">↗ open</button>'+
+      '</div></td>';
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.q-issue-input').forEach(function(inp){
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){saveIssue(this.dataset.qkey);goToIssue(this.dataset.qkey);}
+    });
+  });
+  updateModuleProgress(mid);
+}
+function toggleQ(el){
+  const key=el.dataset.key,mid=el.dataset.mid,row=el.closest('tr');
+  const isDone=!el.classList.contains('checked');
+  saved[key]=isDone;try{localStorage.setItem(SKEY,JSON.stringify(saved))}catch(e){}
+  el.classList.toggle('checked',isDone);row.classList.toggle('checked',isDone);
+  updateModuleProgress(mid);updateGlobal();
+}
+function updateModuleProgress(mid){
+  const total=MODULES_TOTALS[mid]||0;let done=0;
+  for(let i=0;i<total;i++)if(saved[mid+'_q'+i])done++;
+  const pct=total?Math.round(done/total*100):0;
+  const prog=document.getElementById(mid+'-prog');
+  const bar=document.getElementById(mid+'-bar');
+  const barpct=document.getElementById(mid+'-barpct');
+  const status=document.getElementById(mid+'-status');
+  if(prog)prog.textContent=done+'/'+total;
+  if(bar)bar.style.width=pct+'%';
+  if(barpct)barpct.textContent=pct+'%';
+  if(status){
+    if(done===0){status.textContent='Not started';status.className='module-status status-notstarted';}
+    else if(done===total&&total>0){status.textContent='Complete ✓';status.className='module-status status-done';}
+    else{status.textContent='In progress';status.className='module-status status-inprogress';}
+  }
+}
+function updateGlobal(){
+  let totalDone=0,modsDone=0,totalQ=0;
+  Object.keys(MODULES_TOTALS).forEach(mid=>{
+    const t=MODULES_TOTALS[mid];totalQ+=t;let d=0;
+    for(let i=0;i<t;i++)if(saved[mid+'_q'+i])d++;
+    totalDone+=d;if(d===t&&t>0)modsDone++;
+  });
+  const pct=totalQ?Math.round(totalDone/totalQ*100):0;
+  const e1=document.getElementById('gp-done');
+  const e2=document.getElementById('gp-pct');
+  const e3=document.getElementById('gp-mods');
+  const e4=document.getElementById('gp-fill');
+  if(e1)e1.textContent=totalDone;if(e2)e2.textContent=pct+'%';
+  if(e3)e3.textContent=modsDone;if(e4)e4.style.width=pct+'%';
+}
+function activateModule(mid){
+  if(currentMid===mid)return;
+  if(currentMid){
+    const prev=document.getElementById('view-'+currentMid);if(prev)prev.classList.remove('active');
+    const prevNav=document.querySelector('.nav-mod[data-mid="'+currentMid+'"]');if(prevNav)prevNav.classList.remove('active');
+  }
+  currentMid=mid;renderModule(mid);
+  const view=document.getElementById('view-'+mid);if(view)view.classList.add('active');
+  const nav=document.querySelector('.nav-mod[data-mid="'+mid+'"]');if(nav)nav.classList.add('active');
+}
+document.querySelectorAll('.nav-mod').forEach(a=>{
+  a.addEventListener('click',function(e){
+    e.preventDefault();activateModule(this.dataset.mid);
+    document.getElementById('main-stage').scrollIntoView({behavior:'smooth'});
+  });
+});
+activateModule(Object.keys(MODULES_TOTALS)[0]);
+updateGlobal();
+</script>
+</body>
+</html>
